@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SiteCheck</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#56616b,#9aa6b0);--line:light-dark(#e3e7eb,#27313b);--card:light-dark(#f4f6f8,#171e25);--hi:#ffd84a;--warn:light-dark(#b3261e,#ff8a80)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Roboto,sans-serif;overflow-x:clip;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 16px;font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid #2b7fff;outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+.mute{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 0}
+header b{font-size:20px;font-weight:800}
+header b i{font-style:normal;background:var(--hi);color:#101418;border-radius:6px;padding:0 6px;margin-left:2px}
+#hero{padding:28px 0 32px;background:var(--card);border-block:1px solid var(--line)}
+#hero.on{background:var(--hi);color:#101418;border-color:transparent}
+#hero .lab{font-size:14px;font-weight:700;opacity:.75}
+#hero h1{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:6px 0 4px;font-weight:800;letter-spacing:-.02em}
+#clk{font-size:clamp(44px,13vw,72px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1;margin:14px 0 18px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.big{min-height:56px;font-size:18px;padding:0 22px;flex:1 1 200px}
+.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#hero.on .pri{background:#101418;color:#fff;border-color:#101418}
+#hero.on button:not(.pri){background:rgba(255,255,255,.55);border-color:rgba(16,20,24,.25);color:#101418}
+#warn{display:none;margin:16px 0 0;padding:14px 16px;border-radius:14px;border:2px solid var(--warn);color:var(--warn);font-weight:600}
+#warn button{margin-top:10px;border-color:var(--warn);color:var(--warn);background:transparent}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0}
+.stats div{background:var(--card);border-radius:14px;padding:12px 14px}
+.stats b{display:block;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.stats span{font-size:13px;color:var(--mute)}
+nav{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:8px;overflow-x:auto}
+nav button{border:0;background:none;border-radius:0;border-bottom:3px solid transparent;color:var(--mute);padding:0 12px;flex:none}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--hi)}
+.row{display:flex;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.row .m{flex:1}
+.row b{display:block;font-weight:700}
+.row .d{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row button{min-height:40px;padding:0 12px;font-size:14px}
+.tag{display:inline-block;font-size:13px;font-weight:700;border-radius:6px;padding:0 6px;margin-left:6px;background:var(--card);color:var(--mute)}
+.tag.w{background:var(--warn);color:var(--bg)}
+.tag.o{background:var(--hi);color:#101418}
+.day{display:flex;justify-content:space-between;margin:22px 0 0;font-weight:800}
+.empty{padding:28px 0;color:var(--mute)}
+.sites .row svg{width:96px;height:96px;background:#fff;border-radius:8px;flex:none}
+form{display:flex;gap:10px;margin:16px 0}
+form input{flex:1;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg)}
+.note{font-size:13px;color:var(--mute);margin:10px 0 40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.grid button{padding:0;border:0;background:var(--card);border-radius:10px;overflow:hidden;min-height:0;aspect-ratio:3/4}
+.grid img{width:100%;height:100%;object-fit:cover;display:block}
+dialog{border:0;border-radius:18px;padding:20px;background:var(--bg);color:var(--ink);width:min(92vw,420px)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{margin:0 0 12px;font-size:22px}
+dialog label{display:block;font-size:14px;font-weight:700;margin:12px 0 4px}
+dialog input{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:0 10px;background:var(--card)}
+.pick{display:grid;gap:8px}
+.pick button{text-align:left}
+#dView img{width:100%;border-radius:10px;display:block}
+#camV{position:fixed;inset:0;background:#000;z-index:8;display:none;flex-direction:column}
+#camV.s{display:flex}
+#camV video{flex:1;width:100%;min-height:0;object-fit:cover}
+#camTop{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;color:#fff;font-weight:700}
+#camTop button{background:rgba(0,0,0,.5);color:#fff;border-color:rgba(255,255,255,.3)}
+#frame{position:absolute;left:50%;top:45%;width:min(68vw,320px);aspect-ratio:1;transform:translate(-50%,-50%);border:4px solid var(--hi);border-radius:22px;box-shadow:0 0 0 100vmax rgba(0,0,0,.35)}
+#camBot{padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);display:flex;justify-content:center;align-items:center;gap:20px;background:#000;color:#fff}
+#shutter{width:76px;height:76px;border-radius:50%;background:#fff;border:6px solid var(--hi);padding:0}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:#101418;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;max-width:90vw;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+#toast.s{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap"><header><b>Site<i>Check</i></b><span class="mute" id="today"></span></header></div>
+<section id="hero"><div class="wrap" id="heroIn"></div></section>
+<div class="wrap"><div id="warn"></div></div>
+<main class="wrap">
+  <div class="stats"><div><b id="sToday">0h 00m</b><span>Today</span></div><div><b id="sWeek">0h 00m</b><span>This week</span></div><div><b id="sSites">0</b><span>Sites today</span></div></div>
+  <nav role="tablist"><button data-t="tToday" aria-selected="true">Today</button><button data-t="tHist" aria-selected="false">History</button><button data-t="tPhotos" aria-selected="false">Photos</button><button data-t="tSites" aria-selected="false">Sites</button></nav>
+  <section id="tToday"></section>
+  <section id="tHist" hidden><div class="acts"><button data-act="copy">Copy timesheet</button></div><div id="hist"></div></section>
+  <section id="tPhotos" hidden><div class="acts"><button class="pri" data-act="photo">Take photo</button></div><div id="photos"></div></section>
+  <section id="tSites" class="sites" hidden>
+    <form id="addF"><input id="newSite" placeholder="Add a site, e.g. Symington Car Shop" autocomplete="off"><button>Add</button></form>
+    <div id="siteList"></div>
+    <p class="note">The four Symington sites are samples. Each site's QR code holds its name, so you can print one and scan it to test. Everything is saved on this phone only.</p>
+  </section>
+</main>
+
+<div id="camV"><video id="vid" playsinline muted autoplay></video><div id="frame"></div>
+  <div id="camTop"><span id="camMsg">Point at the site QR code</span><button data-act="camClose">Close</button></div>
+  <div id="camBot"><button id="shutter" data-act="shoot" aria-label="Take photo"></button></div></div>
+<dialog id="dPick"><h2>Pick a site</h2><p class="mute" style="margin:0 0 12px">Manual check-ins are marked so your supervisor can see them.</p><div class="pick" id="pickList"></div><div class="acts"><button data-act="close">Cancel</button></div></dialog>
+<dialog id="dFix"><h2>Fix times</h2><p class="mute" id="fixSite" style="margin:0"></p>
+  <label for="fixStart">Scanned in</label><input type="datetime-local" id="fixStart">
+  <label for="fixEnd">Scanned out</label><input type="datetime-local" id="fixEnd">
+  <div class="acts"><button class="pri" data-act="fixSave">Save</button><button data-act="close">Cancel</button><button data-act="fixDel" style="color:var(--warn)">Delete</button></div></dialog>
+<dialog id="dView"><img id="viewImg" alt=""><p class="mute" id="viewCap" style="margin:10px 0 0"></p><div class="acts"><button data-act="close">Close</button><button data-act="photoDel" style="color:var(--warn)">Delete photo</button></div></dialog>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="snap" accept="image/*" capture="environment" hidden>
+<div id="toast" role="status"></div>
+
+<script src="jsQR.js"></script>
+<script src="qrcode.js"></script>
+<script>
+{
+const SAMPLE=[{id:'lrc',name:'Symington LRC'},{id:'wt',name:'Symington W Tower'},{id:'lt',name:'Symington-L Tower'},{id:'sig',name:'Symington Signals building'}];
+const LONG=12*3600e3;
+let visits={},custom={},photos={},fixId=null,viewId=null,stream=null,camMode='',scanTimer=null;
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sites=()=>[...SAMPLE,...Object.values(custom)];
+const openV=()=>Object.values(visits).find(v=>!v.end);
+const fT=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const fD=t=>new Date(t).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
+const dur=ms=>{const m=Math.max(0,Math.round(ms/6e4));return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m'};
+const clock=ms=>{const s=Math.max(0,Math.floor(ms/1e3));return Math.floor(s/3600)+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const len=v=>(v.end||Date.now())-v.start;
+const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const local=t=>{const d=new Date(t);return new Date(t-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
+let tt;
+const toast=m=>{const e=$('toast');e.textContent=m;e.classList.add('s');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('s'),3200)};
+
+/* storage: records in localStorage, photo images in IndexedDB */
+function load(){try{const d=JSON.parse(localStorage.getItem('sitecheck')||'{}');visits=d.visits||{};custom=d.custom||{};photos=d.photos||{}}catch(e){}}
+function save(){try{const p={};Object.values(photos).forEach(x=>{p[x.id]={id:x.id,at:x.at,site:x.site,visitId:x.visitId}});localStorage.setItem('sitecheck',JSON.stringify({visits,custom,photos:p}))}catch(e){toast('Could not save. Phone storage may be full.')}}
+let idbP=null;
+const idb=()=>idbP||(idbP=new Promise((res,rej)=>{const r=indexedDB.open('sitecheck',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+const tx=(mode,fn)=>idb().then(db=>new Promise((res,rej)=>{const t=db.transaction('img',mode),r=fn(t.objectStore('img'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}));
+const putImg=(id,b)=>tx('readwrite',s=>s.put(b,id));
+const getImg=id=>tx('readonly',s=>s.get(id));
+const delImg=id=>tx('readwrite',s=>s.delete(id));
+
+function putV(v){visits[v.id]=v;save();render()}
+function delV(id){delete visits[id];save();render()}
+function putS(s){custom[s.id]=s;save();render()}
+function delS(id){delete custom[id];save();render()}
+
+function checkIn(s,method){
+  const now=Date.now(),o=openV();
+  if(o&&o.site===s.name){putV({...o,end:now});toast('Scanned out of '+s.name+' · '+dur(now-o.start));return}
+  if(o)putV({...o,end:now});
+  putV({id:uid(),site:s.name,start:now,end:null,method});
+  toast((o?'Closed '+o.site+'. ':'')+'Scanned in at '+s.name);
+}
+function scanOut(){const o=openV();if(!o)return;putV({...o,end:Date.now()});toast('Scanned out of '+o.site+' · '+dur(Date.now()-o.start))}
+function handleCode(text){
+  const t=text.trim().slice(0,60);if(!t){toast('That code was empty.');return}
+  let s=sites().find(x=>x.name.toLowerCase()===t.toLowerCase()||x.id===t);
+  if(!s){s={id:'c'+uid(),name:t};putS(s);toast('New site added: '+t)}
+  if(navigator.vibrate)navigator.vibrate(80);
+  checkIn(s,'scan');
+}
+
+/* live camera: QR scanning and photos */
+async function openCam(mode){
+  camMode=mode;
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false})}
+  catch(e){stream=null;$(mode==='scan'?'cam':'snap').click();return}
+  const v=$('vid');v.srcObject=stream;await v.play().catch(()=>{});
+  $('camV').classList.add('s');
+  $('frame').style.display=mode==='scan'?'block':'none';
+  $('shutter').style.display=mode==='photo'?'block':'none';
+  const o=openV();
+  $('camMsg').textContent=mode==='scan'?'Point at the site QR code':(o?'Photo at '+o.site:'Photo (not on a site)');
+  if(mode==='scan')scanLoop();
+}
+function closeCam(){clearTimeout(scanTimer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;$('camV').classList.remove('s')}
+const sc=document.createElement('canvas');
+function scanLoop(){
+  const v=$('vid');
+  if(!stream)return;
+  if(v.videoWidth){
+    const k=Math.min(1,800/Math.max(v.videoWidth,v.videoHeight));sc.width=Math.round(v.videoWidth*k);sc.height=Math.round(v.videoHeight*k);
+    const x=sc.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,sc.width,sc.height);
+    const r=jsQR(x.getImageData(0,0,sc.width,sc.height).data,sc.width,sc.height,{inversionAttempts:'dontInvert'});
+    if(r&&r.data){closeCam();handleCode(r.data);return}
+  }
+  scanTimer=setTimeout(scanLoop,200);
+}
+async function stampAndSave(src,w,h,at){
+  const o=openV(),site=o?o.site:'';
+  const k=Math.min(1,1600/Math.max(w,h)),W=Math.round(w*k),H=Math.round(h*k);
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(src,0,0,W,H);
+  const fs=Math.max(18,Math.round(W/28)),pad=Math.round(fs*.6);
+  const lines=[new Date(at).toLocaleDateString([],{weekday:'short',year:'numeric',month:'short',day:'numeric'})+'  '+new Date(at).toLocaleTimeString()];
+  if(site)lines.push(site);
+  const bh=lines.length*fs*1.3+pad*2;
+  x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,H-bh,W,bh);
+  x.fillStyle='#ffd84a';x.fillRect(0,H-bh,Math.round(fs*.3),bh);
+  x.fillStyle='#fff';x.textBaseline='top';
+  lines.forEach((l,i)=>{x.font=(i?'600 ':'800 ')+fs+'px system-ui, Roboto, sans-serif';x.fillText(l,pad+fs*.3,H-bh+pad+i*fs*1.3)});
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));if(!blob){toast("Couldn't save that photo.");return}
+  const p={id:uid(),at,site,visitId:o?o.id:null};
+  try{await putImg(p.id,blob)}catch(e){toast("Couldn't save that photo. Storage may be full.");return}
+  p.url=URL.createObjectURL(blob);photos[p.id]=p;save();render();toast('Photo saved'+(site?' · '+site:''));
+}
+function shoot(){
+  const v=$('vid');if(!v.videoWidth)return;
+  const at=Date.now();
+  const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+  if(navigator.vibrate)navigator.vibrate(40);
+  closeCam();stampAndSave(c,c.width,c.height,at);
+}
+
+function row(v){
+  const np=Object.values(photos).filter(p=>p.visitId===v.id).length;
+  const tags=(!v.end?'<span class="tag o">On site</span>':'')+(v.method==='manual'?'<span class="tag">Manual</span>':'')+(v.edited?'<span class="tag">Edited</span>':'')+(np?`<span class="tag">${np} photo${np>1?'s':''}</span>`:'')+(len(v)>LONG?'<span class="tag w">Check</span>':'');
+  return `<div class="row"><div class="m"><b>${esc(v.site)}${tags}</b><span class="mute">${fT(v.start)} – ${v.end?(dk(v.end)===dk(v.start)?fT(v.end):fD(v.end)+' '+fT(v.end)):'now'}</span></div><span class="d">${dur(len(v))}</span><button data-act="fix" data-id="${esc(v.id)}" aria-label="Fix times">Fix</button></div>`;
+}
+function render(){
+  const now=Date.now(),o=openV(),all=Object.values(visits).sort((a,b)=>b.start-a.start);
+  $('today').textContent=fD(now);
+  $('hero').className=o?'on':'';
+  $('heroIn').innerHTML=o
+    ?`<div class="lab">On site · scanned in ${fT(o.start)}${dk(o.start)!==dk(now)?' on '+fD(o.start):''}</div><h1>${esc(o.site)}</h1><div id="clk">${clock(now-o.start)}</div><div class="acts"><button class="big pri" data-act="out">Scan out</button><button class="big" data-act="scan">Scan next site</button><button class="big" data-act="photo">Take photo</button></div>`
+    :`<div class="lab">Not on site</div><h1>Ready to scan in</h1><p class="mute" style="margin:0">Scan the building's QR code. Scanning a new site closes the last one for you.</p><div class="acts"><button class="big pri" data-act="scan">Scan QR code</button><button class="big" data-act="pick">Pick site</button><button class="big" data-act="photo">Take photo</button></div>`;
+  const w=$('warn');
+  if(o&&now-o.start>LONG){w.style.display='block';w.innerHTML=`You've been scanned in at ${esc(o.site)} for ${dur(now-o.start)}. Did you forget to scan out?<br><button data-act="fix" data-id="${esc(o.id)}">Set the real end time</button>`}
+  else w.style.display='none';
+  const td=all.filter(v=>dk(v.start)===dk(now));
+  const mon=new Date();mon.setHours(0,0,0,0);mon.setDate(mon.getDate()-((mon.getDay()+6)%7));
+  $('sToday').textContent=dur(td.reduce((a,v)=>a+len(v),0));
+  $('sWeek').textContent=dur(all.filter(v=>v.start>=mon.getTime()).reduce((a,v)=>a+len(v),0));
+  $('sSites').textContent=new Set(td.map(v=>v.site)).size;
+  $('tToday').innerHTML=td.length?td.map(row).join(''):'<p class="empty">No visits yet today.</p>';
+  const days={};all.forEach(v=>{(days[dk(v.start)]=days[dk(v.start)]||[]).push(v)});
+  $('hist').innerHTML=Object.values(days).map(d=>`<div class="day"><span>${fD(d[0].start)}</span><span>${dur(d.reduce((a,v)=>a+len(v),0))}</span></div>`+d.map(row).join('')).join('')||'<p class="empty">Your past visits will show here.</p>';
+  const ps=Object.values(photos).filter(p=>p.url).sort((a,b)=>b.at-a.at),pd={};ps.forEach(p=>{(pd[dk(p.at)]=pd[dk(p.at)]||[]).push(p)});
+  $('photos').innerHTML=Object.values(pd).map(d=>`<div class="day"><span>${fD(d[0].at)}</span><span class="mute">${d.length} photo${d.length>1?'s':''}</span></div><div class="grid">${d.map(p=>`<button data-act="view" data-id="${esc(p.id)}" aria-label="Photo ${fT(p.at)}"><img src="${esc(p.url)}" alt="" loading="lazy"></button>`).join('')}</div>`).join('')||'<p class="empty">Photos you take are stamped with the date, time and site, and saved here.</p>';
+  $('siteList').innerHTML=sites().map(s=>{let q='';try{const g=qrcode(0,'M');g.addData(s.name);g.make();q=g.createSvgTag({cellSize:3,margin:2,scalable:true})}catch(e){}
+    return `<div class="row">${q}<div class="m"><b>${esc(s.name)}</b><span class="mute">${custom[s.id]?'Added by you':'Sample'}</span></div><button data-act="pickOne" data-id="${esc(s.id)}">Check in</button>${custom[s.id]?`<button data-act="rmSite" data-id="${esc(s.id)}" aria-label="Remove site">✕</button>`:''}</div>`}).join('');
+  $('pickList').innerHTML=sites().map(s=>`<button data-act="pickOne" data-id="${esc(s.id)}">${esc(s.name)}</button>`).join('');
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act],[data-t]');if(!b)return;
+  if(b.dataset.t){document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));['tToday','tHist','tPhotos','tSites'].forEach(i=>$(i).hidden=i!==b.dataset.t);return}
+  const a=b.dataset.act,id=b.dataset.id;
+  if(a==='scan')openCam('scan');
+  else if(a==='photo')openCam('photo');
+  else if(a==='shoot')shoot();
+  else if(a==='camClose')closeCam();
+  else if(a==='out')scanOut();
+  else if(a==='pick')$('dPick').showModal();
+  else if(a==='pickOne'){const s=sites().find(x=>x.id===id);if($('dPick').open)$('dPick').close();if(s)checkIn(s,'manual')}
+  else if(a==='close')b.closest('dialog').close();
+  else if(a==='rmSite')delS(id);
+  else if(a==='view'){const p=photos[id];if(!p)return;viewId=id;$('viewImg').src=p.url;$('viewCap').textContent=(p.site||'No site')+' · '+fD(p.at)+' '+new Date(p.at).toLocaleTimeString();$('dView').showModal()}
+  else if(a==='photoDel'){const p=photos[viewId];if(!p)return;delete photos[viewId];save();delImg(p.id).catch(()=>{});$('dView').close();render();toast('Photo deleted')}
+  else if(a==='fix'){const v=visits[id];if(!v)return;fixId=id;$('fixSite').textContent=v.site;$('fixStart').value=local(v.start);$('fixEnd').value=v.end?local(v.end):'';$('dFix').showModal()}
+  else if(a==='fixSave'){const v=visits[fixId];if(!v)return;const s=new Date($('fixStart').value).getTime(),en=$('fixEnd').value?new Date($('fixEnd').value).getTime():null;
+    if(!s){toast('Add a start time.');return}if(en&&en<=s){toast('End must be after start.');return}
+    putV({...v,start:s,end:en,edited:true});$('dFix').close();toast('Times updated')}
+  else if(a==='fixDel'){if(fixId){Object.values(photos).forEach(p=>{if(p.visitId===fixId)p.visitId=null});delV(fixId);$('dFix').close();toast('Visit deleted')}}
+  else if(a==='copy'){
+    const all=Object.values(visits).filter(v=>v.end).sort((x,y)=>x.start-y.start);
+    const txt=all.map(v=>`${fD(v.start)}\t${v.site}\t${fT(v.start)}–${fT(v.end)}\t${dur(len(v))}${v.method==='manual'?'\tmanual':''}${v.edited?'\tedited':''}`).join('\n');
+    if(!txt){toast('Nothing to copy yet.');return}
+    navigator.clipboard.writeText(txt).then(()=>toast('Timesheet copied'),()=>toast("Couldn't copy."));
+  }
+});
+$('addF').addEventListener('submit',e=>{e.preventDefault();const n=$('newSite').value.trim().slice(0,60);if(!n)return;
+  if(sites().some(s=>s.name.toLowerCase()===n.toLowerCase())){toast('That site is already listed.');return}
+  putS({id:'c'+uid(),name:n});$('newSite').value='';toast('Site added')});
+/* fallbacks if the live camera is blocked */
+$('cam').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const img=await createImageBitmap(f).catch(()=>null);if(!img){toast("Couldn't open that photo.");return}
+  const k=Math.min(1,1400/Math.max(img.width,img.height));sc.width=Math.round(img.width*k);sc.height=Math.round(img.height*k);
+  const x=sc.getContext('2d');x.drawImage(img,0,0,sc.width,sc.height);
+  const r=jsQR(x.getImageData(0,0,sc.width,sc.height).data,sc.width,sc.height,{inversionAttempts:'attemptBoth'});
+  if(r&&r.data)handleCode(r.data);else toast('No QR code found. Try again, or pick the site.');
+});
+$('snap').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const now=Date.now(),at=f.lastModified&&f.lastModified<=now&&now-f.lastModified<3e5?f.lastModified:now;
+  const img=await createImageBitmap(f).catch(()=>null);if(!img){toast("Couldn't open that photo.");return}
+  stampAndSave(img,img.width,img.height,at);
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)closeCam();else render()});
+setInterval(()=>{const o=openV(),c=$('clk');if(o&&c)c.textContent=clock(Date.now()-o.start)},1000);
+setInterval(render,30000);
+
+load();render();
+Promise.all(Object.values(photos).map(p=>getImg(p.id).then(b=>{if(b)p.url=URL.createObjectURL(b);else delete photos[p.id]}).catch(()=>{}))).then(render);
+}
+</script>
+</body>
+</html>
