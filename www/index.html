@@ -86,7 +86,7 @@ dialog input{width:100%;min-height:44px;font-size:16px;border:1px solid var(--li
   <section id="tSites" class="sites" hidden>
     <form id="addF"><input id="newSite" placeholder="Add a site, e.g. Symington Car Shop" autocomplete="off"><button>Add</button></form>
     <div id="siteList"></div>
-    <p class="note">The four Symington sites are samples. Each site's QR code holds its name, so you can print one and scan it to test. Everything is saved on this phone only.</p>
+    <p class="note">The four Symington sites are samples. Each site's QR code holds its name, so you can print one and scan it to test. A site's location is set the first time someone scans in there. Location is only taken when you scan in, scan out or take a photo, never in between. Everything is saved on this phone only.</p>
   </section>
 </main>
 
@@ -94,10 +94,6 @@ dialog input{width:100%;min-height:44px;font-size:16px;border:1px solid var(--li
   <div id="camTop"><span id="camMsg">Point at the site QR code</span><button data-act="camClose">Close</button></div>
   <div id="camBot"><button id="shutter" data-act="shoot" aria-label="Take photo"></button></div></div>
 <dialog id="dPick"><h2>Pick a site</h2><p class="mute" style="margin:0 0 12px">Manual check-ins are marked so your supervisor can see them.</p><div class="pick" id="pickList"></div><div class="acts"><button data-act="close">Cancel</button></div></dialog>
-<dialog id="dFix"><h2>Fix times</h2><p class="mute" id="fixSite" style="margin:0"></p>
-  <label for="fixStart">Scanned in</label><input type="datetime-local" id="fixStart">
-  <label for="fixEnd">Scanned out</label><input type="datetime-local" id="fixEnd">
-  <div class="acts"><button class="pri" data-act="fixSave">Save</button><button data-act="close">Cancel</button><button data-act="fixDel" style="color:var(--warn)">Delete</button></div></dialog>
 <dialog id="dView"><img id="viewImg" alt=""><p class="mute" id="viewCap" style="margin:10px 0 0"></p><div class="acts"><button data-act="close">Close</button><button data-act="photoDel" style="color:var(--warn)">Delete photo</button></div></dialog>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <input type="file" id="snap" accept="image/*" capture="environment" hidden>
@@ -109,7 +105,7 @@ dialog input{width:100%;min-height:44px;font-size:16px;border:1px solid var(--li
 {
 const SAMPLE=[{id:'lrc',name:'Symington LRC'},{id:'wt',name:'Symington W Tower'},{id:'lt',name:'Symington-L Tower'},{id:'sig',name:'Symington Signals building'}];
 const LONG=12*3600e3;
-let visits={},custom={},photos={},fixId=null,viewId=null,stream=null,camMode='',scanTimer=null;
+let visits={},custom={},photos={},siteLoc={},lastLoc=null,viewId=null,stream=null,camMode='',scanTimer=null;
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sites=()=>[...SAMPLE,...Object.values(custom)];
@@ -121,13 +117,20 @@ const clock=ms=>{const s=Math.max(0,Math.floor(ms/1e3));return Math.floor(s/3600
 const len=v=>(v.end||Date.now())-v.start;
 const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const local=t=>{const d=new Date(t);return new Date(t-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
+/* rough location: taken only at scan in, scan out and photos */
+function getLoc(ms=10000){return new Promise(res=>{if(!navigator.geolocation)return res(null);
+  navigator.geolocation.getCurrentPosition(p=>{lastLoc={lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5),acc:Math.round(p.coords.accuracy),at:Date.now()};res(lastLoc)},()=>res(null),{enableHighAccuracy:false,maximumAge:60000,timeout:ms})})}
+const dist=(a,b)=>{const r=Math.PI/180,x=(b.lng-a.lng)*r*Math.cos((a.lat+b.lat)*r/2),y=(b.lat-a.lat)*r;return Math.round(Math.sqrt(x*x+y*y)*6371e3)};
+const fm=m=>m<1000?m+' m':(m/1000).toFixed(1)+' km';
+const near=(site,l)=>{const s=siteLoc[site];if(!s||!l)return null;return Math.max(0,dist(s,l)-l.acc)};
+function locTag(site,l,label){if(!l)return `<span class="tag">${label}: no location</span>`;const d=near(site,l);if(d===null)return `<span class="tag">${label}: ±${fm(l.acc)}</span>`;return d<=300?`<span class="tag">${label}: at site</span>`:`<span class="tag w">${label}: ${fm(d)} away</span>`}
+function setSiteLoc(site,l){if(site&&l&&!siteLoc[site]&&l.acc<=200){siteLoc[site]={lat:l.lat,lng:l.lng};save();render()}}
 let tt;
 const toast=m=>{const e=$('toast');e.textContent=m;e.classList.add('s');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('s'),3200)};
 
 /* storage: records in localStorage, photo images in IndexedDB */
-function load(){try{const d=JSON.parse(localStorage.getItem('sitecheck')||'{}');visits=d.visits||{};custom=d.custom||{};photos=d.photos||{}}catch(e){}}
-function save(){try{const p={};Object.values(photos).forEach(x=>{p[x.id]={id:x.id,at:x.at,site:x.site,visitId:x.visitId}});localStorage.setItem('sitecheck',JSON.stringify({visits,custom,photos:p}))}catch(e){toast('Could not save. Phone storage may be full.')}}
+function load(){try{const d=JSON.parse(localStorage.getItem('sitecheck')||'{}');visits=d.visits||{};custom=d.custom||{};photos=d.photos||{};siteLoc=d.siteLoc||{}}catch(e){}}
+function save(){try{const p={};Object.values(photos).forEach(x=>{p[x.id]={id:x.id,at:x.at,site:x.site,visitId:x.visitId,loc:x.loc||null}});localStorage.setItem('sitecheck',JSON.stringify({visits,custom,photos:p,siteLoc}))}catch(e){toast('Could not save. Phone storage may be full.')}}
 let idbP=null;
 const idb=()=>idbP||(idbP=new Promise((res,rej)=>{const r=indexedDB.open('sitecheck',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
 const tx=(mode,fn)=>idb().then(db=>new Promise((res,rej)=>{const t=db.transaction('img',mode),r=fn(t.objectStore('img'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}));
@@ -142,12 +145,14 @@ function delS(id){delete custom[id];save();render()}
 
 function checkIn(s,method){
   const now=Date.now(),o=openV();
-  if(o&&o.site===s.name){putV({...o,end:now});toast('Scanned out of '+s.name+' · '+dur(now-o.start));return}
-  if(o)putV({...o,end:now});
-  putV({id:uid(),site:s.name,start:now,end:null,method});
+  if(o&&o.site===s.name){putV({...o,end:now});toast('Scanned out of '+s.name+' · '+dur(now-o.start));addOut(o.id);return}
+  if(o){putV({...o,end:now});addOut(o.id)}
+  const v={id:uid(),site:s.name,start:now,end:null,method};putV(v);
   toast((o?'Closed '+o.site+'. ':'')+'Scanned in at '+s.name);
+  getLoc().then(l=>{if(!l||!visits[v.id])return;putV({...visits[v.id],inLoc:l});setSiteLoc(v.site,l)});
 }
-function scanOut(){const o=openV();if(!o)return;putV({...o,end:Date.now()});toast('Scanned out of '+o.site+' · '+dur(Date.now()-o.start))}
+function addOut(id){getLoc().then(l=>{if(l&&visits[id])putV({...visits[id],outLoc:l})})}
+function scanOut(){const o=openV();if(!o)return;putV({...o,end:Date.now()});addOut(o.id);toast('Scanned out of '+o.site+' · '+dur(Date.now()-o.start))}
 function handleCode(text){
   const t=text.trim().slice(0,60);if(!t){toast('That code was empty.');return}
   let s=sites().find(x=>x.name.toLowerCase()===t.toLowerCase()||x.id===t);
@@ -158,7 +163,7 @@ function handleCode(text){
 
 /* live camera: QR scanning and photos */
 async function openCam(mode){
-  camMode=mode;
+  camMode=mode;if(mode==='photo')getLoc();
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false})}
   catch(e){stream=null;$(mode==='scan'?'cam':'snap').click();return}
   const v=$('vid');v.srcObject=stream;await v.play().catch(()=>{});
@@ -188,14 +193,16 @@ async function stampAndSave(src,w,h,at){
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(src,0,0,W,H);
   const fs=Math.max(18,Math.round(W/28)),pad=Math.round(fs*.6);
   const lines=[new Date(at).toLocaleDateString([],{weekday:'short',year:'numeric',month:'short',day:'numeric'})+'  '+new Date(at).toLocaleTimeString()];
-  if(site)lines.push(site);
+  const l=lastLoc&&Date.now()-lastLoc.at<120000?lastLoc:null;
+  if(site)lines.push(site+(l&&near(site,l)!==null?(near(site,l)<=300?' · at site':' · '+fm(near(site,l))+' from site'):''));
+  lines.push(l?l.lat+', '+l.lng+'  ±'+fm(l.acc):'Location unavailable');
   const bh=lines.length*fs*1.3+pad*2;
   x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,H-bh,W,bh);
   x.fillStyle='#ffd84a';x.fillRect(0,H-bh,Math.round(fs*.3),bh);
   x.fillStyle='#fff';x.textBaseline='top';
   lines.forEach((l,i)=>{x.font=(i?'600 ':'800 ')+fs+'px system-ui, Roboto, sans-serif';x.fillText(l,pad+fs*.3,H-bh+pad+i*fs*1.3)});
   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));if(!blob){toast("Couldn't save that photo.");return}
-  const p={id:uid(),at,site,visitId:o?o.id:null};
+  const p={id:uid(),at,site,visitId:o?o.id:null,loc:l};
   try{await putImg(p.id,blob)}catch(e){toast("Couldn't save that photo. Storage may be full.");return}
   p.url=URL.createObjectURL(blob);photos[p.id]=p;save();render();toast('Photo saved'+(site?' · '+site:''));
 }
@@ -209,8 +216,8 @@ function shoot(){
 
 function row(v){
   const np=Object.values(photos).filter(p=>p.visitId===v.id).length;
-  const tags=(!v.end?'<span class="tag o">On site</span>':'')+(v.method==='manual'?'<span class="tag">Manual</span>':'')+(v.edited?'<span class="tag">Edited</span>':'')+(np?`<span class="tag">${np} photo${np>1?'s':''}</span>`:'')+(len(v)>LONG?'<span class="tag w">Check</span>':'');
-  return `<div class="row"><div class="m"><b>${esc(v.site)}${tags}</b><span class="mute">${fT(v.start)} – ${v.end?(dk(v.end)===dk(v.start)?fT(v.end):fD(v.end)+' '+fT(v.end)):'now'}</span></div><span class="d">${dur(len(v))}</span><button data-act="fix" data-id="${esc(v.id)}" aria-label="Fix times">Fix</button></div>`;
+  const tags=(!v.end?'<span class="tag o">On site</span>':'')+(v.method==='manual'?'<span class="tag">Manual</span>':'')+(v.edited?'<span class="tag">Edited</span>':'')+(np?`<span class="tag">${np} photo${np>1?'s':''}</span>`:'')+(len(v)>LONG?'<span class="tag w">Over 12h</span>':'')+'<br>'+locTag(v.site,v.inLoc,'In')+(v.end?locTag(v.site,v.outLoc,'Out'):'');
+  return `<div class="row"><div class="m"><b>${esc(v.site)}${tags}</b><span class="mute">${fT(v.start)} – ${v.end?(dk(v.end)===dk(v.start)?fT(v.end):fD(v.end)+' '+fT(v.end)):'now'}</span></div><span class="d">${dur(len(v))}</span></div>`;
 }
 function render(){
   const now=Date.now(),o=openV(),all=Object.values(visits).sort((a,b)=>b.start-a.start);
@@ -220,7 +227,7 @@ function render(){
     ?`<div class="lab">On site · scanned in ${fT(o.start)}${dk(o.start)!==dk(now)?' on '+fD(o.start):''}</div><h1>${esc(o.site)}</h1><div id="clk">${clock(now-o.start)}</div><div class="acts"><button class="big pri" data-act="out">Scan out</button><button class="big" data-act="scan">Scan next site</button><button class="big" data-act="photo">Take photo</button></div>`
     :`<div class="lab">Not on site</div><h1>Ready to scan in</h1><p class="mute" style="margin:0">Scan the building's QR code. Scanning a new site closes the last one for you.</p><div class="acts"><button class="big pri" data-act="scan">Scan QR code</button><button class="big" data-act="pick">Pick site</button><button class="big" data-act="photo">Take photo</button></div>`;
   const w=$('warn');
-  if(o&&now-o.start>LONG){w.style.display='block';w.innerHTML=`You've been scanned in at ${esc(o.site)} for ${dur(now-o.start)}. Did you forget to scan out?<br><button data-act="fix" data-id="${esc(o.id)}">Set the real end time</button>`}
+  if(o&&now-o.start>LONG){w.style.display='block';w.innerHTML=`You've been scanned in at ${esc(o.site)} for ${dur(now-o.start)}. If you've left, scan out now. Visits over 12 hours are flagged.`}
   else w.style.display='none';
   const td=all.filter(v=>dk(v.start)===dk(now));
   const mon=new Date();mon.setHours(0,0,0,0);mon.setDate(mon.getDate()-((mon.getDay()+6)%7));
@@ -250,16 +257,11 @@ document.addEventListener('click',e=>{
   else if(a==='pickOne'){const s=sites().find(x=>x.id===id);if($('dPick').open)$('dPick').close();if(s)checkIn(s,'manual')}
   else if(a==='close')b.closest('dialog').close();
   else if(a==='rmSite')delS(id);
-  else if(a==='view'){const p=photos[id];if(!p)return;viewId=id;$('viewImg').src=p.url;$('viewCap').textContent=(p.site||'No site')+' · '+fD(p.at)+' '+new Date(p.at).toLocaleTimeString();$('dView').showModal()}
+  else if(a==='view'){const p=photos[id];if(!p)return;viewId=id;$('viewImg').src=p.url;$('viewCap').textContent=(p.site||'No site')+' · '+fD(p.at)+' '+new Date(p.at).toLocaleTimeString()+(p.loc?' · '+p.loc.lat+', '+p.loc.lng+' ±'+fm(p.loc.acc):' · no location');$('dView').showModal()}
   else if(a==='photoDel'){const p=photos[viewId];if(!p)return;delete photos[viewId];save();delImg(p.id).catch(()=>{});$('dView').close();render();toast('Photo deleted')}
-  else if(a==='fix'){const v=visits[id];if(!v)return;fixId=id;$('fixSite').textContent=v.site;$('fixStart').value=local(v.start);$('fixEnd').value=v.end?local(v.end):'';$('dFix').showModal()}
-  else if(a==='fixSave'){const v=visits[fixId];if(!v)return;const s=new Date($('fixStart').value).getTime(),en=$('fixEnd').value?new Date($('fixEnd').value).getTime():null;
-    if(!s){toast('Add a start time.');return}if(en&&en<=s){toast('End must be after start.');return}
-    putV({...v,start:s,end:en,edited:true});$('dFix').close();toast('Times updated')}
-  else if(a==='fixDel'){if(fixId){Object.values(photos).forEach(p=>{if(p.visitId===fixId)p.visitId=null});delV(fixId);$('dFix').close();toast('Visit deleted')}}
   else if(a==='copy'){
     const all=Object.values(visits).filter(v=>v.end).sort((x,y)=>x.start-y.start);
-    const txt=all.map(v=>`${fD(v.start)}\t${v.site}\t${fT(v.start)}–${fT(v.end)}\t${dur(len(v))}${v.method==='manual'?'\tmanual':''}${v.edited?'\tedited':''}`).join('\n');
+    const txt=all.map(v=>`${fD(v.start)}\t${v.site}\t${fT(v.start)}–${fT(v.end)}\t${dur(len(v))}${v.method==='manual'?'\tmanual':''}${len(v)>LONG?'\tover 12h':''}\t${v.inLoc?(near(v.site,v.inLoc)===null?'location saved':near(v.site,v.inLoc)<=300?'at site':fm(near(v.site,v.inLoc))+' away'):'no location'}`).join('\n');
     if(!txt){toast('Nothing to copy yet.');return}
     navigator.clipboard.writeText(txt).then(()=>toast('Timesheet copied'),()=>toast("Couldn't copy."));
   }
