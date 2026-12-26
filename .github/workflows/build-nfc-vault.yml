@@ -46,6 +46,12 @@ jobs:
             ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=ca.nfcvault.app.AppTest#walkThrough -Pandroid.testInstrumentationRunnerArguments.suffix=_dark || true
             mkdir -p shots && for f in $(adb shell ls /sdcard/ | tr -d '\r' | grep nv_); do adb pull /sdcard/$f shots/; done
             exit $(cat result.txt)
+      - name: Attach screenshots to the release
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          zip -qr screens.zip shots app/build/reports/androidTests || true
+          gh release upload nfc-vault screens.zip --clobber || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
