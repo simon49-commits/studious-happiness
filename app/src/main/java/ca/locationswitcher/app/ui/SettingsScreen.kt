@@ -117,7 +117,7 @@ fun SettingsScreen(vm: MainViewModel) {
         ) { vm.setConfig(config.copy(keepAwake = it)) }
 
         SectionTitle("Privacy")
-        Muted("Saved locations are stored only on this phone. There is no account, analytics, advertising or cloud backup, and the app never reads your real location.")
+        Muted("Saved locations are stored only on this phone. There is no account, analytics, advertising or cloud backup. The app reads your real location only when you tap Use my current location.")
         Toggle(
             "Online maps and address search",
             "Uses OpenFreeMap and OpenStreetMap, which see your IP address and what you look up. Off means this app never goes online.",

@@ -192,9 +192,32 @@ class AppTest {
             .filter { it.startsWith("android.permission.") }.map { it.removePrefix("android.permission.") }.toSet()
         assertEquals(
             setOf("ACCESS_MOCK_LOCATION", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE", "POST_NOTIFICATIONS", "INTERNET", "ACCESS_NETWORK_STATE",
-                "WAKE_LOCK", "RECEIVE_BOOT_COMPLETED", "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"),
+                "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "WAKE_LOCK", "RECEIVE_BOOT_COMPLETED", "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"),
             asked,
         )
+    }
+
+    @Test fun fillsInMyCurrentLocation() {
+        shell("pm grant ${app.packageName} android.permission.ACCESS_COARSE_LOCATION")
+        shell("pm grant ${app.packageName} android.permission.ACCESS_FINE_LOCATION")
+        // While simulating, the phone only knows the simulated spot, so it must not be offered as the real one.
+        app.settings.setTarget(Target(null, "Tokyo", LatLon(35.6812, 139.7671)))
+        rule.runOnUiThread { vm.start() }
+        waitFor("running") { running != null }
+        rule.runOnUiThread { vm.newDraft() }
+        rule.onNodeWithText("Use my current location").performClick()
+        waitFor("told to pause") { vm.draftNote.value.orEmpty().contains("Pause the simulation") }
+        assertEquals("", vm.draft.value!!.latitude)
+
+        rule.runOnUiThread { vm.stop() }
+        waitFor("stopped") { Simulator.state.value == SimulationState.Stopped }
+        rule.onNodeWithText("Use my current location").performClick()
+        waitFor("a real fix: ${vm.draftNote.value}", 70_000) { !vm.locating.value }
+        val point = vm.draft.value!!.point
+        assertTrue("no fix: ${vm.draftNote.value}", point != null)
+        assertTrue("got the old simulated point", point!!.distanceKmTo(LatLon(35.6812, 139.7671)) > 100)
+        shot("5b_my_location")
+        rule.runOnUiThread { vm.closeDraft() }
     }
 
     @Test fun addEditDelete() = runBlocking {

@@ -36,7 +36,7 @@ def sh(command):
 def gps():
     """(lat, lon, age stamp in ms, is mock) for the GPS provider, or None when it has no location."""
     text = sh("dumpsys location")
-    m = re.search(r"^\s*gps provider:(.*?)(?=^\s*\w+ provider:|\Z)", text, re.S | re.M)
+    m = re.search(r"^\s*gps provider(?: \[mock\])?:(.*?)(?=^\s*\w+ provider(?: \[mock\])?:|\Z)", text, re.S | re.M)
     m = m and re.search(r"last location=Location\[gps (-?[\d.]+),(-?[\d.]+)(.*?)\]", m.group(1))
     if not m:
         return None

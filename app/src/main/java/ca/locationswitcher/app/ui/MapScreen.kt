@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +46,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -52,6 +54,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.locationswitcher.app.Camera
 import ca.locationswitcher.app.MainViewModel
 import ca.locationswitcher.app.Pin
+import ca.locationswitcher.app.R
 import ca.locationswitcher.app.geo.CoordinateParser
 import ca.locationswitcher.app.geo.LatLon
 import ca.locationswitcher.app.sim.SimulationState
@@ -69,6 +72,8 @@ fun MapScreen(vm: MainViewModel, start: (() -> Unit) -> Unit) {
     val focus by vm.focus.collectAsStateWithLifecycle()
     val cities by vm.cities.collectAsStateWithLifecycle()
     var mode by remember { mutableStateOf(MapMode.LOADING) }
+    val locating by vm.locating.collectAsStateWithLifecycle()
+    val locate = rememberLocate(onAllowed = { vm.useCurrentLocation(false) }, onDenied = { vm.locationDenied(false) })
     var attempt by remember { mutableIntStateOf(0) }
 
     Column(Modifier.fillMaxSize()) {
@@ -92,6 +97,13 @@ fun MapScreen(vm: MainViewModel, start: (() -> Unit) -> Unit) {
                 )
             }
             SearchPanel(vm, choice, Modifier.statusBarsPadding().padding(12.dp))
+            FloatingActionButton(
+                locate, Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 44.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow, contentColor = MaterialTheme.colorScheme.onSurface,
+            ) {
+                if (locating) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp)
+                else Icon(painterResource(R.drawable.ic_locate), "Pin my current location")
+            }
             Column(Modifier.align(Alignment.BottomStart).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (mode == MapMode.OUTLINE_FALLBACK) MapNote("Street map didn't load. Showing the offline outline map.", "Retry") { attempt++ }
                 if (mode == MapMode.OUTLINE) MapNote("Offline outline map", "Go online") { vm.setOnline(true) }

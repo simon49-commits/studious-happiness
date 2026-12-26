@@ -21,6 +21,7 @@ import ca.locationswitcher.app.sim.Simulator
 import ca.locationswitcher.app.ui.Outline
 import java.io.IOException
 import java.util.Locale
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -192,13 +193,54 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // --- Profiles ---
 
-    fun newDraft(draft: Draft = Draft()) { _draft.value = draft }
+    fun newDraft(draft: Draft = Draft()) {
+        _draftNote.value = null
+        _draft.value = draft
+    }
 
-    fun edit(p: Profile) { _draft.value = Draft(p.id, p.name, address = p.address.orEmpty()).at(p.point) }
+    fun edit(p: Profile) = newDraft(Draft(p.id, p.name, address = p.address.orEmpty()).at(p.point))
 
-    fun changeDraft(draft: Draft) { _draft.value = draft }
+    fun changeDraft(draft: Draft) {
+        if (draft.point != _draft.value?.point) _draftNote.value = null
+        _draft.value = draft
+    }
 
     fun closeDraft() { _draft.value = null }
+
+    // --- Current location: read once per tap, only to fill in the form or drop a pin ---
+
+    private val _locating = MutableStateFlow(false)
+    val locating = _locating.asStateFlow()
+
+    /** A message inside the add/edit form, because the form covers the usual messages. */
+    private val _draftNote = MutableStateFlow<String?>(null)
+    val draftNote = _draftNote.asStateFlow()
+
+    fun locationDenied(inForm: Boolean) =
+        tell(inForm, "Location permission is off. You can allow it in App info > Permissions, or type the coordinates.")
+
+    fun useCurrentLocation(inForm: Boolean) {
+        if (_locating.value) return
+        val problem = when {
+            simulation.value is SimulationState.Running -> "The phone is reporting the simulated spot. Pause the simulation first."
+            !app.engine.isLocationOn() -> "Location is turned off on this phone. Turn it on in Quick Settings."
+            else -> null
+        }
+        if (problem != null) return tell(inForm, problem)
+        _draftNote.value = null
+        _locating.value = true
+        viewModelScope.launch {
+            val fix = try { app.currentLocation.read() } catch (e: SecurityException) { null } finally { _locating.value = false }
+            if (fix == null) return@launch tell(inForm, "Couldn't get your location. Try near a window or outside.")
+            if (inForm) {
+                // The old address belonged to the old point.
+                _draft.update { it?.at(fix.point)?.copy(address = "") }
+                tell(true, "Your location, accurate to about ${fix.accuracyMeters.roundToInt().coerceAtLeast(1)} m.")
+            } else show(Pin(fix.point, "My location"))
+        }
+    }
+
+    private fun tell(inForm: Boolean, text: String) { if (inForm) _draftNote.value = text else say(text) }
 
     fun saveDraft() {
         val d = _draft.value ?: return
@@ -327,7 +369,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             var reached = false
             val address = lookUp { app.geocoder.addressAt(point).also { reached = true } }
-            if (address == null) return@launch say(if (reached) "No address at that point" else "Couldn't reach the search server")
+            if (address == null) return@launch tell(true, if (reached) "No address at that point" else "Couldn't reach the search server")
             // Only fill it in if the form still shows the same point.
             _draft.update { if (it?.point == point) it.copy(address = address) else it }
         }
