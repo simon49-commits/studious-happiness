@@ -66,6 +66,8 @@ class SessionReceiver : BroadcastReceiver() {
             if (intent.action == CHECK) SessionMonitor.scheduleCheck(app)
             return
         }
+        // A restart clears notifications. If the user hasn't dealt with the last problem yet, show it again.
+        session.problem?.let { return Notifications.problem(app, it.text) }
         if (!RestartPolicy.wasInterrupted(session, serviceAlive = false)) return
         SessionMonitor.reconcile(app)
         Notifications.offerResume(app, SessionMonitor.reason(app, session))

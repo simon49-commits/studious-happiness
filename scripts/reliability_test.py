@@ -322,8 +322,9 @@ def main():
         until("a message", lambda: f"pkg={PKG}" in notifications(), 60)
         assert '"Resume"' not in notifications(), "offers Resume without permission"
         assert not service() and not (gps() and gps()[3]), "started without permission"
-        sh(f"appops set {PKG} android:mock_location allow")
-        return "stayed off"
+        return "stayed off and said why"
+
+    sh(f"appops set {PKG} android:mock_location allow")  # Even if the step above failed.
 
     @step("Stopped by the user: stays off after closing the app and restarting")
     def _():
