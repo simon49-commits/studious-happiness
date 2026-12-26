@@ -74,6 +74,8 @@ You need Android Studio Ladybug (2024.2.1) or newer and an internet connection f
 
 Or from a terminal: `./gradlew assembleDebug`. The APK goes to `app/build/outputs/apk/debug/app-debug.apk`.
 
+Street names can be missing from the online map on some emulators ([MapLibre issue 3648](https://github.com/maplibre/maplibre-native/issues/3648)). If so, start the emulator with `-gpu swangle_indirect`.
+
 Tests: `./gradlew testDebugUnitTest` on the computer, `./gradlew connectedDebugAndroidTest` on an emulator or phone. The second one clears the app's saved locations.
 
 `debug.keystore` is a shared debug key so new builds install over old ones. It is public, so create your own key before you distribute the app.
