@@ -47,7 +47,8 @@ jobs:
           emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             adb shell settings put global hide_error_dialogs 1
-            ./gradlew --no-daemon connectedDebugAndroidTest; echo $? > result.txt
+            adb emu geo fix -94.1650 58.7684
+            ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.realGps=churchill; echo $? > result.txt
             adb logcat -d > logcat.txt
             python3 scripts/reliability_test.py app/build/outputs/apk/debug/app-debug.apk --erase-app-data > reliability.txt 2>&1; echo $? > reliability-result.txt; cat reliability.txt
             adb shell cmd uimode night yes

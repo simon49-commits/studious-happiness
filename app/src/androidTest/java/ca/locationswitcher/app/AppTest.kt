@@ -215,7 +215,10 @@ class AppTest {
         waitFor("a real fix: ${vm.draftNote.value}", 70_000) { !vm.locating.value }
         val point = vm.draft.value!!.point
         assertTrue("no fix: ${vm.draftNote.value}", point != null)
-        assertTrue("got the old simulated point", point!!.distanceKmTo(LatLon(35.6812, 139.7671)) > 100)
+        // The build sets the emulator's own GPS to Churchill, Manitoba. Elsewhere, only check that it isn't Tokyo.
+        val churchill = InstrumentationRegistry.getArguments().getString("realGps") == "churchill"
+        if (churchill) assertTrue("wrong place: $point", point!!.distanceKmTo(LatLon(58.7684, -94.1650)) < 1)
+        else assertTrue("got the old simulated point", point!!.distanceKmTo(LatLon(35.6812, 139.7671)) > 100)
         shot("5b_my_location")
         rule.runOnUiThread { vm.closeDraft() }
     }

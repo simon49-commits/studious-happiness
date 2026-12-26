@@ -7,6 +7,9 @@ import android.location.LocationManager
 import android.location.LocationRequest
 import android.os.CancellationSignal
 import kotlin.coroutines.resume
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -19,22 +22,33 @@ class CurrentLocation(private val context: Context) {
 
     private val manager = context.getSystemService(LocationManager::class.java)
 
-    /** Null when no real fix arrived in time. Needs precise or approximate location permission. */
-    suspend fun read(): Fix? {
-        for (provider in listOf(LocationManager.FUSED_PROVIDER, LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
-            if (!manager.hasProvider(provider) || !manager.isProviderEnabled(provider)) continue
-            // A simulated point can linger in a cache just after a simulation ends. It is never passed off as real.
-            val fix = withTimeoutOrNull(20_000) { request(provider) }?.takeIf { !it.isMock } ?: continue
-            return Fix(LatLon.wrapped(fix.latitude, fix.longitude), fix.accuracy)
-        }
-        return null
+    /**
+     * Null when no real fix arrived in time. Needs precise or approximate location permission.
+     *
+     * Asks GPS and the network provider directly. Android's "fused" provider is avoided on purpose: just after a
+     * simulation it can return a point part-way between the simulated spot and the real one, not marked as a mock.
+     */
+    suspend fun read(): Fix? = coroutineScope {
+        val network = async { fixFrom(LocationManager.NETWORK_PROVIDER) }
+        val gps = async { fixFrom(LocationManager.GPS_PROVIDER) }
+        (gps.await() ?: network.await()).also { coroutineContext.cancelChildren() }
+    }
+
+    private suspend fun fixFrom(provider: String): Fix? {
+        if (!manager.hasProvider(provider) || !manager.isProviderEnabled(provider)) return null
+        val fix = withTimeoutOrNull(WAIT_MS) { request(provider) }?.takeIf { !it.isMock } ?: return null
+        return Fix(LatLon.wrapped(fix.latitude, fix.longitude), fix.accuracy)
     }
 
     @SuppressLint("MissingPermission") // The screens ask for permission before calling this.
     private suspend fun request(provider: String): Location? = suspendCancellableCoroutine { waiting ->
         val cancel = CancellationSignal()
         waiting.invokeOnCancellation { cancel.cancel() }
-        val request = LocationRequest.Builder(1_000).setQuality(LocationRequest.QUALITY_HIGH_ACCURACY).setDurationMillis(20_000).build()
+        val request = LocationRequest.Builder(1_000).setQuality(LocationRequest.QUALITY_HIGH_ACCURACY).setDurationMillis(WAIT_MS).build()
         manager.getCurrentLocation(provider, request, cancel, context.mainExecutor) { if (waiting.isActive) waiting.resume(it) }
+    }
+
+    private companion object {
+        const val WAIT_MS = 20_000L
     }
 }
