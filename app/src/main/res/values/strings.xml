@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NFC Vault</string>
+    <string name="hce_description">NFC Vault tag sharing</string>
+    <string name="hce_aid_description">NDEF tag (NFC Forum Type 4)</string>
+</resources>
