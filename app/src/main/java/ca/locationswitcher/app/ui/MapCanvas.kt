@@ -106,7 +106,7 @@ fun MapCanvas(
         // false = never touch the network. null = follow the phone's connection.
         MapLibre.setConnected(if (online) null else false)
         val options = MapLibreMapOptions.createFromAttributes(context)
-            .textureMode(true)
+            .textureMode(ca.locationswitcher.app.BuildConfig.TEXTURE_MAP)
             .logoEnabled(false)
             .compassEnabled(false)
             .attributionEnabled(false) // Shown as plain text by MapScreen instead.
