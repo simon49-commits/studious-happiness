@@ -64,7 +64,9 @@ class AppSettings(context: Context) {
 
     private fun writeSession(s: Session) {
         // commit, not apply: a Stop must be on disk before anything else can happen to the process.
+        val wasActive = _session.value.active
         prefs.edit(commit = true) {
+            if (wasActive) putLong("lastSimulatedAt", System.currentTimeMillis())
             putString("mode", s.mode.name)
             putInt("bootCount", s.bootCount)
             putLong("startedAt", s.startedAt)
@@ -73,6 +75,10 @@ class AppSettings(context: Context) {
         }
         _session.value = s
     }
+
+    /** True while a simulation is active and for 15 minutes after, when Android may still hold on to simulated points. */
+    fun simulatedRecently(): Boolean =
+        _session.value.active || System.currentTimeMillis() - prefs.getLong("lastSimulatedAt", 0) in 0..15 * 60_000L
 
     private fun readSession() = Session(
         Mode.entries.firstOrNull { it.name == prefs.getString("mode", null) } ?: Mode.STOPPED,

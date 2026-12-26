@@ -2,6 +2,7 @@ package ca.locationswitcher.app
 
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
@@ -22,6 +23,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import ca.locationswitcher.app.data.Profile
 import ca.locationswitcher.app.data.SimulationConfig
 import ca.locationswitcher.app.data.Target
+import ca.locationswitcher.app.geo.CurrentLocation
 import ca.locationswitcher.app.geo.LatLon
 import ca.locationswitcher.app.sim.SessionMonitor
 import ca.locationswitcher.app.sim.SimulationService
@@ -221,6 +223,31 @@ class AppTest {
         else assertTrue("got the old simulated point", point!!.distanceKmTo(LatLon(35.6812, 139.7671)) > 100)
         shot("5b_my_location")
         rule.runOnUiThread { vm.closeDraft() }
+    }
+
+    /** The blended provider is needed indoors, but it must never hand over a point between the fake and real spots. */
+    @Test fun blendedProviderIsNeverHalfway() {
+        shell("pm grant ${app.packageName} android.permission.ACCESS_COARSE_LOCATION")
+        shell("pm grant ${app.packageName} android.permission.ACCESS_FINE_LOCATION")
+        val real = LatLon(58.7684, -94.1650)
+        val onCi = InstrumentationRegistry.getArguments().getString("realGps") == "churchill"
+        val fusedOnly = CurrentLocation(app, listOf(LocationManager.FUSED_PROVIDER))
+        var found = 0
+        repeat(3) { round ->
+            app.settings.setTarget(Target(null, "Tokyo", LatLon(35.6812, 139.7671)))
+            rule.runOnUiThread { vm.start() }
+            waitFor("running") { (running?.updates ?: 0) >= 5 }
+            rule.runOnUiThread { vm.stop() }
+            waitFor("stopped") { Simulator.state.value == SimulationState.Stopped }
+            assertTrue(app.settings.simulatedRecently())
+            val fix = runBlocking { fusedOnly.read(recentlySimulated = true) }
+            android.util.Log.i("AppTest", "blended round $round: $fix")
+            if (fix != null) {
+                found++
+                if (onCi) assertTrue("halfway point: $fix", fix.point.distanceKmTo(real) < 1)
+            }
+        }
+        assertTrue("the blended provider never answered", found > 0)
     }
 
     @Test fun addEditDelete() = runBlocking {

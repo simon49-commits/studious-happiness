@@ -13,8 +13,8 @@ android {
         applicationId = "ca.locationswitcher.app"
         minSdk = 34
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // arm64 is the OnePlus 12; x86_64 is the Android Studio emulator.
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }

@@ -40,7 +40,7 @@ Menu names can differ slightly between OxygenOS versions. The app's Settings scr
 
 - **Home:** shows the selected location, Start, Pause, Resume and Stop, live status and quick switching.
 - **Saved:** add, edit, delete and search locations. A location saved without a name becomes "Location 1", "Location 2" and so on.
-- **Use my current location:** in the add/edit form, or the target button on the map, reads your real position once. Pause a running simulation first, because until then the phone only knows the simulated spot.
+- **Use my current location:** in the add/edit form, or the target button on the map, reads your real position once. Pause a running simulation first, because until then the phone only knows the simulated spot. Indoors it needs Location Accuracy (Settings > Location > Location services) and Wi-Fi on. It can take up to 30 seconds.
 - **Map:** tap to drop a pin and drag to move it. Search by city, address or coordinates such as `49.8951, -97.1384`.
 - **Settings:** setup steps, accuracy (1 to 100 m), update interval (0.5 to 10 s), providers and privacy.
 

@@ -230,8 +230,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _draftNote.value = null
         _locating.value = true
         viewModelScope.launch {
-            val fix = try { app.currentLocation.read() } catch (e: SecurityException) { null } finally { _locating.value = false }
-            if (fix == null) return@launch tell(inForm, "Couldn't get your location. Try near a window or outside.")
+            val fix = try { app.currentLocation.read(settings.simulatedRecently()) } catch (e: SecurityException) { null } finally { _locating.value = false }
+            if (fix == null) return@launch tell(
+                inForm,
+                if (app.currentLocation.networkPositioningOn()) "Couldn't get your location. Turn Wi-Fi on, or try near a window, then tap again."
+                else "Couldn't get your location. Indoors, the phone needs Location Accuracy: open Settings > Location > Location services " +
+                    "and turn it on, then tap again.",
+            )
             if (inForm) {
                 // The old address belonged to the old point.
                 _draft.update { it?.at(fix.point)?.copy(address = "") }
