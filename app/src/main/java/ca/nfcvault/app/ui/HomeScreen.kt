@@ -114,7 +114,7 @@ fun SharePanel(vm: AppViewModel, onChoose: (() -> Unit)?) {
         Column(Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
-                    Text(if (active) "Sharing now" else "Selected tag", style = MaterialTheme.typography.bodyMedium, color = OnBoardMuted)
+                    Text(if (active) "Sharing now" else if (current != null) "Selected tag" else "Nothing selected", style = MaterialTheme.typography.bodyMedium, color = OnBoardMuted)
                     Text(
                         current?.tagName ?: "Choose a tag to share",
                         style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis

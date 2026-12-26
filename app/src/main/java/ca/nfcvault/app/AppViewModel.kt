@@ -119,7 +119,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             repo.update(id, name.trim(), categoryId, records)
             back()
         }
-        say("Changes saved")
+        say(if (id == null) "Tag saved" else "Changes saved")
     }
 
     fun rename(tag: SavedTag, name: String) = viewModelScope.launch { repo.update(tag.id, name.trim(), tag.categoryId, tag.records) }
