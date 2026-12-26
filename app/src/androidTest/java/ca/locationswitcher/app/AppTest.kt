@@ -110,7 +110,9 @@ class AppTest {
         waitFor("stopped") { Simulator.state.value == SimulationState.Stopped }
         val updates = shell("dumpsys activity services ${app.packageName}")
         assertFalse(updates, "SimulationService" in updates)
-        assertFalse("mock provider left behind", "35.681200,139.767100" in lastLocations())
+        val left = shell("dumpsys location")
+        android.util.Log.i("AppTest", "after stop:\n" + lastLocations())
+        assertFalse("mock provider left behind:\n${lastLocations()}", "[mock]" in left)
     }
 
     @Test fun losingTheMockPermissionStopsCleanly() {

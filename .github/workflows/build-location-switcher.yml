@@ -50,6 +50,13 @@ jobs:
             ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=ca.locationswitcher.app.AppTest#walkThrough -Pandroid.testInstrumentationRunnerArguments.suffix=_dark || true
             mkdir -p shots && for f in $(adb shell ls /sdcard/ | tr -d '\r' | grep ls_); do adb pull /sdcard/$f shots/; done
             exit $(cat result.txt)
+      - name: Publish test evidence
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          zip -qr evidence.zip shots logcat.txt app/build/outputs/androidTest-results || true
+          gh release view location-switcher-tests >/dev/null 2>&1 || gh release create location-switcher-tests --target "$GITHUB_SHA" --prerelease --latest=false --title "Location Switcher test evidence" --notes "Temporary emulator screenshots."
+          gh release upload location-switcher-tests evidence.zip --clobber
       - uses: actions/upload-artifact@v4
         if: always()
         with:
