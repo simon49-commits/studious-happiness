@@ -1,0 +1,61 @@
+name: Build Location Switcher
+on:
+  push:
+    branches: [location-switcher]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: "location-switcher-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17, cache: gradle }
+      - name: Test and build
+        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug lintDebug
+      - name: Publish APK
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk Location-Switcher-debug.apk
+          gh release view location-switcher >/dev/null 2>&1 || gh release create location-switcher --target "$GITHUB_SHA" --latest=false --title "Location Switcher" --notes "Debug build for Android 14 or newer. Install Location-Switcher-debug.apk."
+          gh release upload location-switcher Location-Switcher-debug.apk --clobber
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: reports, path: "app/build/reports", if-no-files-found: ignore }
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17, cache: gradle }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Run app tests on an Android 14 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            ./gradlew --no-daemon connectedDebugAndroidTest; echo $? > result.txt
+            adb logcat -d > logcat.txt
+            adb shell cmd uimode night yes
+            ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=ca.locationswitcher.app.AppTest#walkThrough -Pandroid.testInstrumentationRunnerArguments.suffix=_dark || true
+            mkdir -p shots && for f in $(adb shell ls /sdcard/ | tr -d '\r' | grep ls_); do adb pull /sdcard/$f shots/; done
+            exit $(cat result.txt)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator
+          path: |
+            shots
+            logcat.txt
+            app/build/reports/androidTests
+            app/build/outputs/androidTest-results

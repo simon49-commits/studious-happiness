@@ -1,0 +1,248 @@
+package ca.locationswitcher.app
+
+import android.content.pm.PackageManager
+import android.os.ParcelFileDescriptor
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import ca.locationswitcher.app.data.Profile
+import ca.locationswitcher.app.data.SimulationConfig
+import ca.locationswitcher.app.data.Target
+import ca.locationswitcher.app.geo.LatLon
+import ca.locationswitcher.app.sim.SimulationState
+import ca.locationswitcher.app.sim.Simulator
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class AppTest {
+    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    private val app get() = rule.activity.application as SwitcherApp
+    private val vm get() = ViewModelProvider(rule.activity)[MainViewModel::class.java]
+    private val dark = InstrumentationRegistry.getArguments().getString("suffix").orEmpty()
+
+    private fun shell(command: String): String {
+        val fd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        return ParcelFileDescriptor.AutoCloseInputStream(fd).use { it.readBytes().decodeToString() }
+    }
+
+    private fun shot(name: String) {
+        rule.waitForIdle()
+        Thread.sleep(700)
+        shell("screencap -p /sdcard/ls_$name$dark.png")
+    }
+
+    /** Same effect as choosing (or un-choosing) the app under Select mock location app. */
+    private fun mockApp(allowed: Boolean) {
+        shell("appops set ${app.packageName} android:mock_location ${if (allowed) "allow" else "deny"}")
+        rule.runOnUiThread { vm.refreshSetup() }
+    }
+
+    private fun waitFor(what: String, millis: Long = 10_000, check: () -> Boolean) {
+        val end = System.currentTimeMillis() + millis
+        while (!check()) {
+            check(System.currentTimeMillis() < end) { "Timed out: $what. State: ${Simulator.state.value}\n${lastLocations()}" }
+            Thread.sleep(150)
+        }
+    }
+
+    /** What Android's location service itself reports, seen from outside the app. */
+    private fun lastLocations() = shell("dumpsys location").lines().filter { "last location=" in it || "[mock]" in it || "provider:" in it }.joinToString("\n")
+
+    private val running get() = Simulator.state.value as? SimulationState.Running
+
+    @Before fun clean() {
+        shell("cmd location set-location-enabled true")
+        shell("pm grant ${app.packageName} android.permission.POST_NOTIFICATIONS")
+        app.database.clearAllTables()
+        app.settings.setTarget(null)
+        app.settings.setConfig(SimulationConfig())
+        mockApp(true)
+    }
+
+    @After fun stop() {
+        rule.runOnUiThread { vm.stop() }
+        waitFor("stop") { Simulator.state.value !is SimulationState.Running }
+        Simulator.dismissFailure()
+    }
+
+    @Test fun androidReceivesTheSimulatedLocation() {
+        app.settings.setTarget(Target(null, "Winnipeg", LatLon(49.8951, -97.1384)))
+        rule.onNodeWithTag("startStop").performClick()
+        waitFor("three updates") { (running?.updates ?: 0) >= 3 }
+        val first = lastLocations()
+        assertTrue(first, "49.895100,-97.138400" in first)
+        assertTrue("marked as mock\n$first", "mock" in first)
+        assertEquals(listOf("gps", "network", "fused"), running!!.providers)
+
+        // Switching while running moves it without a restart.
+        rule.runOnUiThread { app.settings.setTarget(Target(null, "Tokyo", LatLon(35.6812, 139.7671))) }
+        waitFor("switch to Tokyo") { "35.681200,139.767100" in lastLocations() }
+        assertFalse("49.895100,-97.138400" in lastLocations())
+
+        // GPS alone, with a new accuracy.
+        rule.runOnUiThread { app.settings.setConfig(SimulationConfig(accuracyMeters = 50f, intervalMs = 500, allProviders = false)) }
+        waitFor("GPS only") { running?.providers == listOf("gps") }
+        waitFor("50 m accuracy") { "hAcc=50" in lastLocations() }
+
+        rule.onNodeWithTag("startStop").performClick()
+        waitFor("stopped") { Simulator.state.value == SimulationState.Stopped }
+        val updates = shell("dumpsys activity services ${app.packageName}")
+        assertFalse(updates, "SimulationService" in updates)
+        assertFalse("mock provider left behind", "35.681200,139.767100" in lastLocations())
+    }
+
+    @Test fun losingTheMockPermissionStopsCleanly() {
+        app.settings.setTarget(Target(null, "Winnipeg", LatLon(49.8951, -97.1384)))
+        rule.runOnUiThread { vm.start() }
+        waitFor("running") { running != null }
+        mockApp(false)
+        waitFor("failure reported") { (Simulator.state.value as? SimulationState.Failed)?.needsSetup == true }
+        shot("failed")
+        mockApp(true) // Lets the next start clear what Android kept registered.
+        app.engine.releaseAll()
+    }
+
+    @Test fun refusesToStartBeforeSetup() {
+        mockApp(false)
+        app.settings.setTarget(Target(null, "Winnipeg", LatLon(49.8951, -97.1384)))
+        rule.onNodeWithTag("startStop").performClick()
+        rule.onNodeWithText("Set up mock location").assertExists()
+        assertEquals(SimulationState.Stopped, Simulator.state.value)
+        mockApp(true)
+    }
+
+    @Test fun onlyAsksForWhatItNeeds() {
+        val asked = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty()
+            .filter { it.startsWith("android.permission.") }.map { it.removePrefix("android.permission.") }.toSet()
+        assertEquals(
+            setOf("ACCESS_MOCK_LOCATION", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE", "POST_NOTIFICATIONS", "INTERNET", "ACCESS_NETWORK_STATE"),
+            asked,
+        )
+    }
+
+    @Test fun addEditDelete() = runBlocking {
+        rule.onNodeWithText("Saved").performClick()
+        rule.onNodeWithText("Add location").performClick()
+        rule.onNodeWithText("Save location").assertIsNotEnabled()
+        rule.onNodeWithTag("latitude").performTextInput("49.8951, -97.1384") // Pasting both fills both boxes.
+        rule.onNodeWithText("Save location").performClick()
+        waitFor("saved") { runBlocking { app.database.profiles().names() } == listOf("Location 1") }
+
+        rule.waitUntil(5_000) { rule.onAllNodes(hasContentDescription("More for Location 1")).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNode(hasContentDescription("More for Location 1")).performClick()
+        rule.onNodeWithText("Edit").performClick()
+        rule.onNodeWithTag("name").performTextReplacement("Work")
+        rule.onNodeWithText("Save changes").performClick()
+        waitFor("renamed") { runBlocking { app.database.profiles().names() } == listOf("Work") }
+        val saved = app.database.profiles().observeAll().first().single()
+        assertEquals(LatLon(49.8951, -97.1384), saved.point)
+
+        rule.waitUntil(5_000) { rule.onAllNodes(hasContentDescription("More for Work")).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNode(hasContentDescription("More for Work")).performClick()
+        rule.onNodeWithText("Delete").performClick()
+        waitFor("deleted") { runBlocking { app.database.profiles().names() }.isEmpty() }
+        rule.waitUntil(5_000) { rule.onAllNodes(hasText("Undo")).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Undo").performClick()
+        waitFor("undone") { runBlocking { app.database.profiles().names() } == listOf("Work") }
+    }
+
+    /** Taps the map for a pin, drags it, and checks that it moved the right way. */
+    @Test fun dropAndDragPin() {
+        app.settings.setOnline(false)
+        app.settings.setTarget(Target(null, "Winnipeg", LatLon(49.8951, -97.1384)))
+        rule.runOnUiThread { vm.open(Tab.MAP) }
+        rule.waitUntil(20_000) { rule.onAllNodes(hasText("Offline outline map")).fetchSemanticsNodes().isNotEmpty() }
+        Thread.sleep(1_500)
+        rule.onNodeWithTag("map").performTouchInput { down(center); advanceEventTime(60); up() }
+        waitFor("pin dropped") { vm.pin.value != null }
+        val before = vm.pin.value!!.point
+        assertEquals(49.8951, before.latitude, 0.5)
+        assertEquals(-97.1384, before.longitude, 0.5)
+        rule.onNodeWithTag("map").performTouchInput {
+            down(center.copy(y = center.y - 20))
+            repeat(10) { moveBy(androidx.compose.ui.geometry.Offset(20f, -15f)) }
+            up()
+        }
+        rule.waitForIdle()
+        val after = vm.pin.value!!.point
+        assertTrue("moved east: $before -> $after", after.longitude > before.longitude + 0.05)
+        assertTrue("moved north: $before -> $after", after.latitude > before.latitude + 0.05)
+        shot("map_offline")
+    }
+
+    @Test fun walkThrough() {
+        app.settings.setOnline(true)
+        val now = System.currentTimeMillis()
+        runBlocking {
+            listOf(
+                Profile(name = "Location 1", latitude = 49.8951, longitude = -97.1384, address = "Downtown Winnipeg, Manitoba", createdAt = now - 86_400_000L * 9),
+                Profile(name = "Location 2", latitude = 43.6426, longitude = -79.3871, address = "Toronto, Ontario", createdAt = now - 86_400_000L * 4, lastUsedAt = now - 7_200_000),
+                Profile(name = "Location 3", latitude = 35.6812, longitude = 139.7671, createdAt = now - 86_400_000L),
+                Profile(name = "Custom Location", latitude = 51.5007, longitude = -0.1246, address = "Westminster, London", createdAt = now - 600_000),
+            ).forEach { app.database.profiles().insert(it) }
+        }
+        shot("1_home_empty")
+        rule.waitUntil(5_000) { rule.onAllNodes(hasText("Location 1")).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Location 1").performScrollTo().performClick()
+        shot("2_home_ready")
+        rule.onNodeWithTag("startStop").performScrollTo().performClick()
+        waitFor("running") { (running?.updates ?: 0) >= 2 }
+        shot("3_home_running")
+        rule.onNodeWithText("Saved").performClick()
+        shot("4_saved")
+        rule.onNodeWithText("Add location").performClick()
+        shot("5_editor")
+        rule.runOnUiThread { vm.closeDraft() }
+        rule.onNodeWithText("Map").performClick()
+        rule.waitUntil(30_000) { rule.onAllNodesWithTag("streetMap").fetchSemanticsNodes().isNotEmpty() }
+        Thread.sleep(6_000)
+        shot("6_map")
+        rule.onNodeWithTag("search").performTextInput("toron")
+        shot("7_search_typing")
+        rule.onNodeWithTag("search").performTextReplacement("CN Tower Toronto")
+        rule.onNodeWithTag("search").performImeAction()
+        rule.waitUntil(20_000) { !vm.search.value.loading }
+        shot("8_search_results")
+        android.util.Log.i("AppTest", "address search: ${vm.search.value}")
+        vm.search.value.results?.firstOrNull()?.let { place ->
+            rule.runOnUiThread { vm.show(Pin(place.point, place.name, place.detail)) }
+            Thread.sleep(8_000)
+            shot("9_map_pin")
+        }
+        rule.onNodeWithText("Settings").performClick()
+        shot("10_settings")
+        rule.onNodeWithText("Cover all Android location providers").performScrollTo()
+        shot("11_settings")
+        rule.onNodeWithText("What this can't do").performScrollTo()
+        shot("12_settings")
+        mockApp(false)
+        waitFor("stopped") { running == null }
+        rule.runOnUiThread { vm.dismissFailure() }
+        rule.onNodeWithText("Home").performClick()
+        shot("13_home_setup")
+        mockApp(true)
+        app.engine.releaseAll()
+    }
+}
