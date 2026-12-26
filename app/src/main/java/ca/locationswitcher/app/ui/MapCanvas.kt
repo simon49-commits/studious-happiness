@@ -220,11 +220,11 @@ fun MapCanvas(
         if (m != null && pin != null) {
             Image(
                 painterResource(R.drawable.ic_pin), contentDescription = "Pin",
-                Modifier.testTag("pinMark").offset {
+                Modifier.offset {
                     frame
                     val tip = m.projection.toScreenLocation(pin.toLatLng())
                     IntOffset((tip.x - PIN_WIDTH.toPx() / 2).roundToInt(), (tip.y - PIN_HEIGHT.toPx()).roundToInt())
-                }.size(PIN_WIDTH, PIN_HEIGHT),
+                }.testTag("pinMark").size(PIN_WIDTH, PIN_HEIGHT),
             )
         }
     }

@@ -73,6 +73,7 @@ class AppTest {
     private val running get() = Simulator.state.value as? SimulationState.Running
 
     @Before fun clean() {
+        shell("settings put global hide_error_dialogs 1")
         shell("cmd location set-location-enabled true")
         shell("pm grant ${app.packageName} android.permission.POST_NOTIFICATIONS")
         app.database.clearAllTables()
@@ -235,6 +236,7 @@ class AppTest {
         android.util.Log.i("AppTest", "address search: ${vm.search.value}")
         vm.search.value.results?.firstOrNull()?.let { place ->
             rule.runOnUiThread { vm.show(Pin(place.point, place.name, place.detail)) }
+            rule.waitForIdle()
             Thread.sleep(8_000)
             shot("9_map_pin")
         }

@@ -77,7 +77,8 @@ fun SetupSteps(status: SetupStatus, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     Column(modifier) {
         SetupStep(
-            1, status.developerOptions, "Turn on Developer options",
+            // The mock app can only be chosen inside Developer options, so step 2 also proves step 1.
+            1, status.developerOptions || status.mockApp, "Turn on Developer options",
             "Open Settings > About device > Version, then tap Build number 7 times.",
             "Open About device",
         ) { context.openSettings(Settings.ACTION_DEVICE_INFO_SETTINGS) }

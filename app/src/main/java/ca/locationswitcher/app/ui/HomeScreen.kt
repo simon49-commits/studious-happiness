@@ -5,14 +5,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -35,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -63,7 +67,12 @@ fun HomeScreen(vm: MainViewModel, start: (() -> Unit) -> Unit) {
     val outline by vm.outline.collectAsStateWithLifecycle()
     val running = state as? SimulationState.Running
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    val scroll = rememberScrollState()
+    val background = MaterialTheme.colorScheme.background
+    // The map runs under the status bar. Once it scrolls away, a backdrop keeps the clock readable.
+    val bar = Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars)
+        .drawBehind { drawRect(background, alpha = (scroll.value / 200.dp.toPx()).coerceIn(0f, 1f)) }
+    Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
         Box {
             LocatorMap(outline, target?.point ?: LatLon(30.0, 10.0), running != null, Modifier.fillMaxWidth().height(260.dp))
             StatusPill(state, Modifier.statusBarsPadding().padding(16.dp))
@@ -112,6 +121,7 @@ fun HomeScreen(vm: MainViewModel, start: (() -> Unit) -> Unit) {
             }
         }
     }
+    Box(bar)
 }
 
 @Composable

@@ -42,8 +42,9 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          disable-animations: true
+          disable-animations: false
           script: |
+            adb shell settings put global hide_error_dialogs 1
             ./gradlew --no-daemon connectedDebugAndroidTest; echo $? > result.txt
             adb logcat -d > logcat.txt
             adb shell cmd uimode night yes
