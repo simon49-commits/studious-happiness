@@ -1,5 +1,6 @@
 package ca.locationswitcher.app
 
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -22,6 +23,8 @@ import ca.locationswitcher.app.data.Profile
 import ca.locationswitcher.app.data.SimulationConfig
 import ca.locationswitcher.app.data.Target
 import ca.locationswitcher.app.geo.LatLon
+import ca.locationswitcher.app.sim.SessionMonitor
+import ca.locationswitcher.app.sim.SimulationService
 import ca.locationswitcher.app.sim.SimulationState
 import ca.locationswitcher.app.sim.Simulator
 import kotlinx.coroutines.flow.first
@@ -77,6 +80,7 @@ class AppTest {
         shell("cmd location set-location-enabled true")
         shell("pm grant ${app.packageName} android.permission.POST_NOTIFICATIONS")
         app.database.clearAllTables()
+        app.settings.endSession()
         app.settings.setTarget(null)
         app.settings.setConfig(SimulationConfig())
         mockApp(true)
@@ -84,13 +88,12 @@ class AppTest {
 
     @After fun stop() {
         rule.runOnUiThread { vm.stop() }
-        waitFor("stop") { Simulator.state.value !is SimulationState.Running }
-        Simulator.dismissFailure()
+        waitFor("stop") { Simulator.state.value == SimulationState.Stopped }
     }
 
     @Test fun androidReceivesTheSimulatedLocation() {
         app.settings.setTarget(Target(null, "Winnipeg", LatLon(49.8951, -97.1384)))
-        rule.onNodeWithTag("startStop").performClick()
+        rule.onNodeWithTag("start").performClick()
         waitFor("three updates") { (running?.updates ?: 0) >= 3 }
         val first = lastLocations()
         assertTrue(first, "49.895100,-97.138400" in first)
@@ -107,13 +110,61 @@ class AppTest {
         waitFor("GPS only") { running?.providers == listOf("gps") }
         waitFor("50 m accuracy") { "hAcc=50" in lastLocations() }
 
-        rule.onNodeWithTag("startStop").performClick()
+        rule.onNodeWithTag("stop").performClick()
         waitFor("stopped") { Simulator.state.value == SimulationState.Stopped }
         val updates = shell("dumpsys activity services ${app.packageName}")
         assertFalse(updates, "SimulationService" in updates)
         val left = shell("dumpsys location")
         android.util.Log.i("AppTest", "after stop:\n" + lastLocations())
         assertFalse("mock provider left behind:\n${lastLocations()}", "[mock]" in left)
+    }
+
+    @Test fun pauseAndResume() {
+        app.settings.setTarget(Target(null, "Winnipeg", LatLon(49.8951, -97.1384)))
+        rule.onNodeWithTag("start").performClick()
+        waitFor("running") { (running?.updates ?: 0) >= 2 }
+        val before = running!!.updates
+        rule.onNodeWithTag("pause").performClick()
+        waitFor("paused") { Simulator.state.value is SimulationState.Paused }
+        assertFalse("real GPS is back while paused", "gps 49.895100" in shell("dumpsys location").substringAfter("gps provider:"))
+        shot("paused")
+
+        // Switching while paused must not start anything.
+        rule.runOnUiThread { app.settings.setTarget(Target(null, "Tokyo", LatLon(35.6812, 139.7671))) }
+        waitFor("switched while paused") { (Simulator.state.value as? SimulationState.Paused)?.target?.name == "Tokyo" }
+        rule.onNodeWithTag("start").performClick()
+        waitFor("resumed in Tokyo") { "gps 35.681200,139.767100" in lastLocations() }
+        assertTrue("same service carried on counting", running!!.updates > before)
+    }
+
+    /** What Android does when it brings a closed service back: it starts it with no instruction. */
+    private fun androidRestartsService() {
+        rule.runOnUiThread { app.startService(Intent(app, SimulationService::class.java)) }
+        Thread.sleep(2_500)
+    }
+
+    @Test fun neverRestartsAfterStop() {
+        app.settings.setTarget(Target(null, "Winnipeg", LatLon(49.8951, -97.1384)))
+        rule.runOnUiThread { vm.start() }
+        waitFor("running") { running != null }
+        rule.runOnUiThread { vm.stop() }
+        waitFor("stopped") { Simulator.state.value == SimulationState.Stopped }
+        androidRestartsService()
+        assertEquals(SimulationState.Stopped, Simulator.state.value)
+        rule.runOnUiThread { vm.refreshSetup() }
+        assertEquals("nothing to report after the user's own Stop", SimulationState.Stopped, Simulator.state.value)
+    }
+
+    @Test fun asksAfterAPhoneRestart() {
+        app.settings.setTarget(Target(null, "Winnipeg", LatLon(49.8951, -97.1384)))
+        app.settings.startSession(bootCount = SessionMonitor.bootCount(app) - 1) // Started before the last restart.
+        androidRestartsService()
+        assertFalse("must not start by itself", Simulator.state.value.alive)
+        rule.runOnUiThread { vm.refreshSetup() }
+        assertTrue((Simulator.state.value as SimulationState.Interrupted).reason.contains("restarted"))
+        shot("interrupted")
+        rule.onNodeWithTag("start").performClick() // Resume
+        waitFor("resumed by the user") { running != null }
     }
 
     @Test fun losingTheMockPermissionStopsCleanly() {
@@ -130,7 +181,7 @@ class AppTest {
     @Test fun refusesToStartBeforeSetup() {
         mockApp(false)
         app.settings.setTarget(Target(null, "Winnipeg", LatLon(49.8951, -97.1384)))
-        rule.onNodeWithTag("startStop").performClick()
+        rule.onNodeWithTag("start").performClick()
         rule.onNodeWithText("Set up mock location").assertExists()
         assertEquals(SimulationState.Stopped, Simulator.state.value)
         mockApp(true)
@@ -140,7 +191,8 @@ class AppTest {
         val asked = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty()
             .filter { it.startsWith("android.permission.") }.map { it.removePrefix("android.permission.") }.toSet()
         assertEquals(
-            setOf("ACCESS_MOCK_LOCATION", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE", "POST_NOTIFICATIONS", "INTERNET", "ACCESS_NETWORK_STATE"),
+            setOf("ACCESS_MOCK_LOCATION", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE", "POST_NOTIFICATIONS", "INTERNET", "ACCESS_NETWORK_STATE",
+                "WAKE_LOCK", "RECEIVE_BOOT_COMPLETED", "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"),
             asked,
         )
     }
@@ -215,7 +267,7 @@ class AppTest {
         rule.waitUntil(5_000) { rule.onAllNodes(hasText("Location 1")).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Location 1").performScrollTo().performClick()
         shot("2_home_ready")
-        rule.onNodeWithTag("startStop").performScrollTo().performClick()
+        rule.onNodeWithTag("start").performScrollTo().performClick()
         waitFor("running") { (running?.updates ?: 0) >= 2 }
         shot("3_home_running")
         rule.onNodeWithText("Saved").performClick()
@@ -248,7 +300,7 @@ class AppTest {
         shot("12_settings")
         mockApp(false)
         waitFor("stopped") { running == null }
-        rule.runOnUiThread { vm.dismissFailure() }
+        rule.runOnUiThread { vm.stop() }
         rule.onNodeWithText("Home").performClick()
         shot("13_home_setup")
         mockApp(true)

@@ -40,8 +40,9 @@ fun ProfileEditor(vm: MainViewModel, draft: Draft) {
     val lonError = numberError(draft.longitude, 180, LatLon::isValidLongitude)
 
     // Pasting "49.89, -97.13" into either box fills in both.
-    fun change(text: String, single: (String) -> Draft) {
-        val both = CoordinateParser.parse(text)
+    fun change(text: String, old: String, single: (String) -> Draft) {
+        // Only a paste adds several characters at once. Splitting while someone types would cut the number short.
+        val both = if (text.length > old.length + 1) CoordinateParser.parse(text) else null
         vm.changeDraft(if (both != null) draft.at(both) else single(text))
     }
 
@@ -58,8 +59,8 @@ fun ProfileEditor(vm: MainViewModel, draft: Draft) {
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CoordinateField("Latitude", draft.latitude, latError, Modifier.weight(1f).testTag("latitude")) { t -> change(t) { draft.copy(latitude = it) } }
-                CoordinateField("Longitude", draft.longitude, lonError, Modifier.weight(1f).testTag("longitude")) { t -> change(t) { draft.copy(longitude = it) } }
+                CoordinateField("Latitude", draft.latitude, latError, Modifier.weight(1f).testTag("latitude")) { t -> change(t, draft.latitude) { draft.copy(latitude = it) } }
+                CoordinateField("Longitude", draft.longitude, lonError, Modifier.weight(1f).testTag("longitude")) { t -> change(t, draft.longitude) { draft.copy(longitude = it) } }
             }
             OutlinedTextField(
                 draft.address, { vm.changeDraft(draft.copy(address = it.take(300))) },

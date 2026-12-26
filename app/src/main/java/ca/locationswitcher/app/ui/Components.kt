@@ -95,8 +95,38 @@ fun SetupSteps(status: SetupStatus, modifier: Modifier = Modifier) {
     }
 }
 
+/** What keeps a simulation alive while the app is closed. The last step can't be checked by an app, so it is only advice. */
 @Composable
-private fun SetupStep(number: Int, done: Boolean, title: String, help: String, action: String, onClick: () -> Unit) {
+fun BackgroundSteps(status: SetupStatus, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    Column(modifier) {
+        SetupStep(
+            1, status.batteryUnrestricted && !status.backgroundBlocked, "Allow unrestricted battery use",
+            if (status.backgroundBlocked) "Background activity is blocked for this app. Open App info > Battery usage and allow it."
+            else "Android asks you to confirm. Without it, the phone may stop the simulation to save battery.",
+            if (status.backgroundBlocked) "Open App info" else "Allow",
+        ) {
+            if (status.backgroundBlocked) context.openAppSettings()
+            else context.openSettings(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.fromParts("package", context.packageName, null))
+        }
+        SetupStep(
+            2, status.notificationsOn, "Allow notifications",
+            "The notification shows that a simulation is on, and tells you if Android stops it.",
+            "Open App info",
+        ) { context.openAppSettings() }
+        SetupStep(
+            3, null, "Set the OxygenOS options",
+            "In App info > Battery usage, allow background activity and auto launch. In Recents, open this app's menu and tap Lock. " +
+                "Android doesn't let apps check these, so there is no check mark.",
+            "Open App info",
+        ) { context.openAppSettings() }
+    }
+}
+
+/** [checked] is null for a step the app can't check. */
+@Composable
+private fun SetupStep(number: Int, checked: Boolean?, title: String, help: String, action: String, onClick: () -> Unit) {
+    val done = checked == true
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Surface(
             shape = CircleShape,

@@ -1,6 +1,9 @@
 package ca.locationswitcher.app
 
+import android.app.ActivityManager
 import android.app.Application
+import android.app.NotificationManager
+import android.os.PowerManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import ca.locationswitcher.app.data.Profile
@@ -11,6 +14,7 @@ import ca.locationswitcher.app.geo.Cities
 import ca.locationswitcher.app.geo.CoordinateParser
 import ca.locationswitcher.app.geo.LatLon
 import ca.locationswitcher.app.geo.Place
+import ca.locationswitcher.app.sim.SessionMonitor
 import ca.locationswitcher.app.sim.SimulationService
 import ca.locationswitcher.app.sim.SimulationState
 import ca.locationswitcher.app.sim.Simulator
@@ -33,7 +37,16 @@ import org.json.JSONException
 
 enum class Tab { HOME, SAVED, MAP, SETTINGS }
 
-data class SetupStatus(val developerOptions: Boolean, val mockApp: Boolean, val locationOn: Boolean) {
+data class SetupStatus(
+    val developerOptions: Boolean,
+    val mockApp: Boolean,
+    val locationOn: Boolean,
+    /** Android won't limit this app to save battery. */
+    val batteryUnrestricted: Boolean,
+    /** Background use has been blocked for this app in Android's settings. */
+    val backgroundBlocked: Boolean,
+    val notificationsOn: Boolean,
+) {
     val ready get() = mockApp && locationOn
 }
 
@@ -132,9 +145,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // --- Setup and simulation ---
 
-    private fun readSetup() = SetupStatus(app.engine.developerOptionsOn(), app.engine.isSelectedMockApp(), app.engine.isLocationOn())
+    private fun readSetup() = SetupStatus(
+        app.engine.developerOptionsOn(), app.engine.isSelectedMockApp(), app.engine.isLocationOn(),
+        batteryUnrestricted = app.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(app.packageName),
+        backgroundBlocked = app.getSystemService(ActivityManager::class.java).isBackgroundRestricted,
+        notificationsOn = app.getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
+    )
 
-    fun refreshSetup() { _setup.value = readSetup() }
+    /** Called whenever the app comes to the front. Also notices a simulation that ended while it was closed. */
+    fun refreshSetup() {
+        _setup.value = readSetup()
+        SessionMonitor.reconcile(app)
+    }
 
     fun start() {
         refreshSetup()
@@ -148,15 +170,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun stop() = SimulationService.stop(app)
+    fun pause() = SimulationService.pause(app)
 
-    fun dismissFailure() = Simulator.dismissFailure()
+    /** Ends the session for good. Also clears a "stopped by Android" message. */
+    fun stop() = SimulationService.stop(app)
 
     /** Makes a saved profile the current location. If a simulation is running it moves there at once. */
     fun select(profile: Profile) {
         settings.setTarget(Target(profile.id, profile.name, profile.point, profile.address))
         viewModelScope.launch { dao.markUsed(profile.id, System.currentTimeMillis()) }
-        if (simulation.value is SimulationState.Running) say("Switched to ${profile.name}")
+        if (simulation.value.alive) say("Switched to ${profile.name}")
     }
 
     /** Simulates a point without saving it. */

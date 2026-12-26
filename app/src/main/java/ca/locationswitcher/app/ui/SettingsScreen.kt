@@ -71,11 +71,9 @@ fun SettingsScreen(vm: MainViewModel) {
 
         SectionTitle("Set up mock location")
         SetupSteps(setup)
-        Muted(
-            "If OxygenOS stops the simulation while other apps are open, open App info > Battery usage and allow background activity.",
-            Modifier.padding(top = 4.dp),
-        )
-        TextButton({ context.openAppSettings() }, Modifier.offsetStart()) { Text("Open App info") }
+
+        SectionTitle("Keep it running when the app is closed")
+        BackgroundSteps(setup)
 
         SectionTitle("Simulation")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -111,6 +109,12 @@ fun SettingsScreen(vm: MainViewModel) {
             "Simulates the network and fused providers as well as GPS, so apps don't jump between real and simulated. Turn off to test GPS alone.",
             config.allProviders, Modifier.padding(top = 10.dp),
         ) { vm.setConfig(config.copy(allProviders = it)) }
+
+        Toggle(
+            "Keep updating while the screen is off",
+            "Holds the processor awake while a simulation runs. Turn off to save battery; updates may then pause until the phone wakes.",
+            config.keepAwake,
+        ) { vm.setConfig(config.copy(keepAwake = it)) }
 
         SectionTitle("Privacy")
         Muted("Saved locations are stored only on this phone. There is no account, analytics, advertising or cloud backup, and the app never reads your real location.")

@@ -6,7 +6,7 @@ import ca.locationswitcher.app.data.AppSettings
 import ca.locationswitcher.app.geo.Cities
 import ca.locationswitcher.app.geo.Geocoder
 import ca.locationswitcher.app.sim.MockEngine
-import ca.locationswitcher.app.sim.SimulationService
+import ca.locationswitcher.app.sim.Notifications
 import ca.locationswitcher.app.ui.Outline
 
 /** Holds the app's few long-lived objects. */
@@ -20,7 +20,7 @@ class SwitcherApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        SimulationService.createChannel(this)
+        Notifications.createChannels(this)
         // A fresh process means nothing is running, so clear any simulation left behind by a crash or force stop.
         // If Android is restarting the service, it registers its providers again right after this.
         engine.releaseAll()

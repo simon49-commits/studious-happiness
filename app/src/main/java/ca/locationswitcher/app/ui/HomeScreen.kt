@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -89,13 +92,14 @@ fun HomeScreen(vm: MainViewModel, start: (() -> Unit) -> Unit) {
                 (t.address ?: near)?.let { Muted(it, Modifier.padding(top = 2.dp)) }
 
                 Spacer(Modifier.height(18.dp))
-                StartStop(running != null, onStart = { start(vm::start) }, onStop = vm::stop)
+                Controls(state, onStart = { start(vm::start) }, onPause = vm::pause, onStop = vm::stop)
             }
 
             running?.let { Details(it) }
             (state as? SimulationState.Failed)?.let { failure ->
-                Notice(failure.reason, "Dismiss", vm::dismissFailure)
+                Notice(failure.reason, "Dismiss", vm::stop)
             }
+            (state as? SimulationState.Interrupted)?.let { Notice("${it.reason} It won't start again until you press Resume.", "Keep it off", vm::stop) }
             if (running != null && !running.locationOn) {
                 val context = androidx.compose.ui.platform.LocalContext.current
                 Notice("Location is turned off on this phone, so apps get no location at all.", "Turn it on") {
@@ -103,7 +107,15 @@ fun HomeScreen(vm: MainViewModel, start: (() -> Unit) -> Unit) {
                 }
             }
 
-            if (running == null && !setup.ready) {
+            if (running != null) {
+                val held = running.heldBackMs
+                if (held > 0) Notice("Android held back updates for up to ${durationText(held)}. Allow unrestricted battery use to prevent this.", "Fix in Settings") { vm.open(Tab.SETTINGS) }
+                else if (setup.backgroundBlocked || !setup.batteryUnrestricted) {
+                    Hint("Android may stop this in the background to save battery.", "Fix in Settings") { vm.open(Tab.SETTINGS) }
+                }
+            }
+
+            if (!state.alive && !setup.ready) {
                 SectionTitle("Finish setup")
                 SetupSteps(setup)
             }
@@ -129,7 +141,9 @@ private fun StatusPill(state: SimulationState, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val (text, color) = when (state) {
         is SimulationState.Running -> "Simulating" to scheme.primary
+        is SimulationState.Paused -> "Paused: apps see your real location" to scheme.secondary
         is SimulationState.Failed -> "Stopped by a problem" to scheme.error
+        is SimulationState.Interrupted -> "Stopped: not by you" to scheme.error
         SimulationState.Stopped -> "Off: apps see your real location" to scheme.secondary
     }
     Surface(modifier.semantics { liveRegion = LiveRegionMode.Polite }, shape = CircleShape, color = scheme.surfaceContainerLow, shadowElevation = 2.dp) {
@@ -141,20 +155,44 @@ private fun StatusPill(state: SimulationState, modifier: Modifier = Modifier) {
     }
 }
 
+/** Start; or Pause and Stop while simulating; or Resume and Stop while paused or interrupted. */
 @Composable
-private fun StartStop(running: Boolean, onStart: () -> Unit, onStop: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Button(
-        onClick = if (running) onStop else onStart,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp).testTag("startStop"),
-        shape = RoundedCornerShape(16.dp),
-        colors = if (running) ButtonDefaults.buttonColors(scheme.onSurface, scheme.surface) else ButtonDefaults.buttonColors(),
-    ) {
-        if (running) Icon(painterResource(R.drawable.ic_stop), null) else Icon(Icons.Filled.PlayArrow, null)
-        Spacer(Modifier.width(8.dp))
-        Text(if (running) "Stop simulating" else "Start simulating", style = MaterialTheme.typography.titleMedium)
+private fun Controls(state: SimulationState, onStart: () -> Unit, onPause: () -> Unit, onStop: () -> Unit) {
+    val dark = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.surface)
+    val play = rememberVectorPainter(Icons.Filled.PlayArrow)
+    val stop = painterResource(R.drawable.ic_stop)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        when (state) {
+            is SimulationState.Running -> {
+                BigButton("Pause", painterResource(R.drawable.ic_pause), Modifier.weight(1f).testTag("pause"), ButtonDefaults.filledTonalButtonColors(), onPause)
+                BigButton("Stop", stop, Modifier.weight(1f).testTag("stop"), dark, onStop)
+            }
+            is SimulationState.Paused -> {
+                BigButton("Resume", play, Modifier.weight(1f).testTag("start"), onClick = onStart)
+                BigButton("Stop", stop, Modifier.weight(1f).testTag("stop"), dark, onStop)
+            }
+            is SimulationState.Interrupted -> BigButton("Resume", play, Modifier.weight(1f).testTag("start"), onClick = onStart)
+            else -> BigButton("Start simulating", play, Modifier.weight(1f).testTag("start"), onClick = onStart)
+        }
     }
 }
+
+@Composable
+private fun BigButton(text: String, icon: Painter, modifier: Modifier, colors: ButtonColors = ButtonDefaults.buttonColors(), onClick: () -> Unit) {
+    Button(onClick, modifier.heightIn(min = 58.dp), shape = RoundedCornerShape(16.dp), colors = colors) {
+        Icon(icon, null)
+        Spacer(Modifier.width(8.dp))
+        Text(text, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+private fun Hint(text: String, action: String, onClick: () -> Unit) = Column(Modifier.padding(top = 14.dp)) {
+    Muted(text)
+    TextButton(onClick, Modifier.offsetStart()) { Text(action) }
+}
+
+private fun durationText(ms: Long): String = if (ms < 90_000) "${ms / 1000} seconds" else "${(ms + 30_000) / 60_000} minutes"
 
 @Composable
 private fun Details(r: SimulationState.Running) {

@@ -49,10 +49,17 @@ jobs:
             adb shell settings put global hide_error_dialogs 1
             ./gradlew --no-daemon connectedDebugAndroidTest; echo $? > result.txt
             adb logcat -d > logcat.txt
+            python3 scripts/reliability_test.py app/build/outputs/apk/debug/app-debug.apk --erase-app-data > reliability.txt 2>&1; echo $? > reliability-result.txt; cat reliability.txt
             adb shell cmd uimode night yes
             ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=ca.locationswitcher.app.AppTest#walkThrough -Pandroid.testInstrumentationRunnerArguments.suffix=_dark || true
             mkdir -p shots && for f in $(adb shell ls /sdcard/ | tr -d '\r' | grep ls_); do adb pull /sdcard/$f shots/; done
-            exit $(cat result.txt)
+            exit $(( $(cat result.txt) + $(cat reliability-result.txt) ))
+      - name: Publish test evidence
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          zip -qr evidence.zip shots reliability.txt || true
+          gh release upload location-switcher-tests evidence.zip --clobber || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -60,5 +67,6 @@ jobs:
           path: |
             shots
             logcat.txt
+            reliability.txt
             app/build/reports/androidTests
             app/build/outputs/androidTest-results

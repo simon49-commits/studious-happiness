@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.core.content.edit
 import ca.locationswitcher.app.geo.Geocoder
 import ca.locationswitcher.app.geo.LatLon
+import ca.locationswitcher.app.sim.Mode
+import ca.locationswitcher.app.sim.Problem
+import ca.locationswitcher.app.sim.Session
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,6 +20,8 @@ data class SimulationConfig(
     val intervalMs: Long = 1_000,
     /** Also feed Android's "network" and "fused" providers, so apps don't jump between real and simulated. */
     val allProviders: Boolean = true,
+    /** Keep updates on time while the screen is off. Uses more battery. */
+    val keepAwake: Boolean = true,
 )
 
 /** Small on-device preferences. Nothing here is backed up or sent anywhere. */
@@ -31,6 +36,7 @@ class AppSettings(context: Context) {
             accuracyMeters = prefs.getFloat("accuracy", 5f).coerceIn(1f, 100f),
             intervalMs = prefs.getLong("interval", 1_000).coerceIn(200, 60_000),
             allProviders = prefs.getBoolean("allProviders", true),
+            keepAwake = prefs.getBoolean("keepAwake", true),
         )
     )
     val config: StateFlow<SimulationConfig> = _config.asStateFlow()
@@ -41,6 +47,39 @@ class AppSettings(context: Context) {
 
     private val _searchServer = MutableStateFlow(prefs.getString("searchServer", null) ?: Geocoder.DEFAULT_SERVER)
     val searchServer: StateFlow<String> = _searchServer.asStateFlow()
+
+    private val _session = MutableStateFlow(readSession())
+    val session: StateFlow<Session> = _session.asStateFlow()
+
+    fun startSession(bootCount: Int) {
+        val old = _session.value
+        val same = old.active && old.bootCount == bootCount
+        writeSession(Session(Mode.RUNNING, bootCount, if (same) old.startedAt else System.currentTimeMillis()))
+    }
+
+    /** Pause or resume. Ignored when nothing is active, so it can't start a session. */
+    fun setMode(mode: Mode) { if (_session.value.active) writeSession(_session.value.copy(mode = mode)) }
+
+    fun endSession(problem: Problem? = null) = writeSession(Session(problem = problem))
+
+    private fun writeSession(s: Session) {
+        // commit, not apply: a Stop must be on disk before anything else can happen to the process.
+        prefs.edit(commit = true) {
+            putString("mode", s.mode.name)
+            putInt("bootCount", s.bootCount)
+            putLong("startedAt", s.startedAt)
+            putString("problem", s.problem?.text)
+            putBoolean("problemNeedsSetup", s.problem?.needsSetup == true)
+        }
+        _session.value = s
+    }
+
+    private fun readSession() = Session(
+        Mode.entries.firstOrNull { it.name == prefs.getString("mode", null) } ?: Mode.STOPPED,
+        prefs.getInt("bootCount", -1),
+        prefs.getLong("startedAt", 0),
+        prefs.getString("problem", null)?.let { Problem(it, prefs.getBoolean("problemNeedsSetup", false)) },
+    )
 
     fun setTarget(target: Target?) {
         prefs.edit {
@@ -63,6 +102,7 @@ class AppSettings(context: Context) {
             putFloat("accuracy", config.accuracyMeters)
             putLong("interval", config.intervalMs)
             putBoolean("allProviders", config.allProviders)
+            putBoolean("keepAwake", config.keepAwake)
         }
         _config.value = config
     }
