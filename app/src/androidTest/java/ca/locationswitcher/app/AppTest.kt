@@ -146,7 +146,7 @@ class AppTest {
 
     @Test fun addEditDelete() = runBlocking {
         rule.onNodeWithText("Saved").performClick()
-        rule.onNodeWithText("Add location").performClick()
+        rule.onNode(hasContentDescription("Add location")).performClick()
         rule.onNodeWithText("Save location").assertIsNotEnabled()
         rule.onNodeWithTag("latitude").performTextInput("49.8951, -97.1384") // Pasting both fills both boxes.
         rule.onNodeWithText("Save location").performClick()
@@ -191,6 +191,11 @@ class AppTest {
         val after = vm.pin.value!!.point
         assertTrue("moved east: $before -> $after", after.longitude > before.longitude + 0.05)
         assertTrue("moved north: $before -> $after", after.latitude > before.latitude + 0.05)
+        // The pin on screen must sit where the finger left it: its tip is at the bottom centre.
+        val map = rule.onNodeWithTag("map").fetchSemanticsNode().boundsInRoot
+        val mark = rule.onNodeWithTag("pinMark").fetchSemanticsNode().boundsInRoot
+        assertEquals(map.center.x + 200f, mark.center.x, 12f)
+        assertEquals(map.center.y - 150f, mark.bottom, 12f)
         shot("map_offline")
     }
 
@@ -214,7 +219,7 @@ class AppTest {
         shot("3_home_running")
         rule.onNodeWithText("Saved").performClick()
         shot("4_saved")
-        rule.onNodeWithText("Add location").performClick()
+        rule.onNode(hasContentDescription("Add location")).performClick()
         shot("5_editor")
         rule.runOnUiThread { vm.closeDraft() }
         rule.onNodeWithText("Map").performClick()

@@ -3,21 +3,37 @@ package ca.locationswitcher.app.ui
 import android.annotation.SuppressLint
 import android.graphics.PointF
 import android.view.MotionEvent
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -26,7 +42,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import ca.locationswitcher.app.Camera
 import ca.locationswitcher.app.FocusRequest
 import ca.locationswitcher.app.R
+import ca.locationswitcher.app.geo.Cities
 import ca.locationswitcher.app.geo.LatLon
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
@@ -36,15 +54,6 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
-import org.maplibre.android.style.layers.Property
-import org.maplibre.android.style.layers.PropertyFactory.iconAllowOverlap
-import org.maplibre.android.style.layers.PropertyFactory.iconAnchor
-import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
-import org.maplibre.android.style.layers.PropertyFactory.iconImage
-import org.maplibre.android.style.layers.SymbolLayer
-import org.maplibre.android.style.sources.GeoJsonSource
-import org.maplibre.geojson.FeatureCollection
-import org.maplibre.geojson.Point
 
 /*
  * Map provider: MapLibre Native (open source) drawing OpenFreeMap tiles. Neither needs an API key.
@@ -67,6 +76,7 @@ enum class MapMode { LOADING, STREET, OUTLINE, OUTLINE_FALLBACK }
 @Composable
 fun MapCanvas(
     pin: LatLon?,
+    cities: Cities?,
     online: Boolean,
     startAt: Camera,
     focus: FocusRequest?,
@@ -86,7 +96,9 @@ fun MapCanvas(
     val reportMode by rememberUpdatedState(onMode)
 
     var map by remember(online) { mutableStateOf<MapLibreMap?>(null) }
-    var source by remember(online) { mutableStateOf<GeoJsonSource?>(null) }
+    // Bumped whenever the map moves, so the overlays below are placed again.
+    var frame by remember(online) { mutableIntStateOf(0) }
+    var outlineShown by remember(online) { mutableStateOf(false) }
     var fellBack by remember(online) { mutableStateOf(false) }
 
     val view = remember(online) {
@@ -109,9 +121,12 @@ fun MapCanvas(
                     pinned(LatLon.wrapped(p.latitude, p.longitude))
                     true
                 }
+                m.addOnCameraMoveListener { frame++ }
                 m.addOnCameraIdleListener {
+                    frame++
                     m.cameraPosition.target?.let { moved(Camera(LatLon.wrapped(it.latitude, it.longitude), m.cameraPosition.zoom)) }
                 }
+                addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> frame++ }
                 map = m
             }
         }
@@ -164,7 +179,6 @@ fun MapCanvas(
             if (resumed) view.onPause()
             if (started) view.onStop()
             map = null
-            source = null
             view.onDestroy()
         }
     }
@@ -172,23 +186,15 @@ fun MapCanvas(
     val street = online && !fellBack
     LaunchedEffect(map, street, dark) {
         val m = map ?: return@LaunchedEffect
-        source = null
         var loaded = false
         reportMode(MapMode.LOADING)
         val builder = if (street) Style.Builder().fromUri(if (dark) STREET_DARK else STREET_LIGHT)
         else Style.Builder().fromJson(outlineStyle(colors))
         m.setMaxZoomPreference(if (street) 20.0 else OUTLINE_MAX_ZOOM)
-        m.setStyle(builder) { style ->
+        m.setStyle(builder) {
             loaded = true
-            context.getDrawable(R.drawable.ic_pin)?.let { style.addImage("pin", it) }
-            val s = GeoJsonSource("pin")
-            style.addSource(s)
-            style.addLayer(
-                SymbolLayer("pin", "pin").withProperties(
-                    iconImage("pin"), iconAnchor(Property.ICON_ANCHOR_BOTTOM), iconAllowOverlap(true), iconIgnorePlacement(true),
-                )
-            )
-            source = s
+            outlineShown = !street
+            frame++
             reportMode(if (street) MapMode.STREET else if (online) MapMode.OUTLINE_FALLBACK else MapMode.OUTLINE)
         }
         if (street) {
@@ -198,12 +204,6 @@ fun MapCanvas(
         }
     }
 
-    LaunchedEffect(source, pin) {
-        val s = source ?: return@LaunchedEffect
-        if (pin == null) s.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
-        else s.setGeoJson(Point.fromLngLat(pin.longitude, pin.latitude))
-    }
-
     LaunchedEffect(map, focus) {
         val m = map ?: return@LaunchedEffect
         val f = focus ?: return@LaunchedEffect
@@ -211,7 +211,54 @@ fun MapCanvas(
         onFocusHandled()
     }
 
-    key(view) { AndroidView(factory = { view }, modifier = modifier) }
+    // The pin and the offline city names are drawn over the map rather than in it, so they need no
+    // downloaded fonts or icons and stay visible while tiles load.
+    Box(modifier) {
+        key(view) { AndroidView(factory = { view }, modifier = Modifier.fillMaxSize()) }
+        val m = map
+        if (m != null && outlineShown && cities != null) CityNames(m, cities) { frame }
+        if (m != null && pin != null) {
+            Image(
+                painterResource(R.drawable.ic_pin), contentDescription = "Pin",
+                Modifier.testTag("pinMark").offset {
+                    frame
+                    val tip = m.projection.toScreenLocation(pin.toLatLng())
+                    IntOffset((tip.x - PIN_WIDTH.toPx() / 2).roundToInt(), (tip.y - PIN_HEIGHT.toPx()).roundToInt())
+                }.size(PIN_WIDTH, PIN_HEIGHT),
+            )
+        }
+    }
+}
+
+private val PIN_WIDTH = 44.dp
+private val PIN_HEIGHT = 56.dp
+
+/** Names the biggest cities in view, skipping any that would overlap one already drawn. */
+@Composable
+private fun CityNames(map: MapLibreMap, cities: Cities, frame: () -> Int) {
+    val measurer = rememberTextMeasurer(cacheSize = 64)
+    val ink = MaterialTheme.colorScheme.onSurface
+    val style = MaterialTheme.typography.bodySmall.copy(color = ink, fontWeight = FontWeight.Medium)
+    Canvas(Modifier.fillMaxSize()) {
+        frame()
+        val topLeft = map.projection.fromScreenLocation(PointF(0f, 0f))
+        val bottomRight = map.projection.fromScreenLocation(PointF(size.width, size.height))
+        val lats = bottomRight.latitude..topLeft.latitude
+        val lons = topLeft.longitude..bottomRight.longitude
+        val placed = mutableListOf<Rect>()
+        cities.all.asSequence()
+            .filter { it.point.latitude in lats && it.point.longitude in lons }
+            .take(60) // Sorted by population, so these are the biggest.
+            .forEach { city ->
+                val at = map.projection.toScreenLocation(city.point.toLatLng())
+                val text = measurer.measure(city.name, style, maxLines = 1)
+                val box = Rect(at.x - 6.dp.toPx(), at.y - text.size.height / 2f, at.x + 7.dp.toPx() + text.size.width, at.y + text.size.height / 2f)
+                if (box.right > size.width || placed.any { it.overlaps(box.inflate(4.dp.toPx())) }) return@forEach
+                placed += box
+                drawCircle(ink, 2.5.dp.toPx(), Offset(at.x, at.y))
+                drawText(text, topLeft = Offset(at.x + 6.dp.toPx(), box.top))
+            }
+    }
 }
 
 private fun LatLon.toLatLng() = LatLng(latitude, longitude)

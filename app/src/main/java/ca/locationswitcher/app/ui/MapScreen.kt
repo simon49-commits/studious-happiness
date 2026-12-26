@@ -67,6 +67,7 @@ fun MapScreen(vm: MainViewModel, start: (() -> Unit) -> Unit) {
     }
     val pin by vm.pin.collectAsStateWithLifecycle()
     val focus by vm.focus.collectAsStateWithLifecycle()
+    val cities by vm.cities.collectAsStateWithLifecycle()
     var mode by remember { mutableStateOf(MapMode.LOADING) }
     var attempt by remember { mutableIntStateOf(0) }
 
@@ -75,6 +76,7 @@ fun MapScreen(vm: MainViewModel, start: (() -> Unit) -> Unit) {
             key(attempt) {
                 MapCanvas(
                     pin = pin?.point,
+                    cities = cities,
                     online = choice,
                     startAt = remember {
                         val point = focus?.point ?: vm.camera?.point ?: vm.pin.value?.point ?: vm.target.value?.point

@@ -30,7 +30,6 @@ Menu names can differ slightly between OxygenOS versions. The app's Settings scr
 - OxygenOS limits background apps more than stock Android. If a simulation stops by itself, do step 4 and lock the app in the Recents screen.
 - In deep sleep (screen off, phone still) updates can slow down. The last simulated location stays in place.
 - Turning Developer options off, or picking another mock app, ends the simulation. **Press Stop first.** If you don't, Android can keep the last simulated point until you select Location Switcher again and open it, or restart the phone.
-- The setting applies to your main profile. System Cloner has its own Developer options and needs its own copy of the app.
 - After you press Stop, some apps show the old point until they get a fresh GPS fix. Going outdoors or reopening the app helps.
 
 ## Use it

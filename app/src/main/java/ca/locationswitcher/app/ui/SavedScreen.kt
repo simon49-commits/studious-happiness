@@ -88,7 +88,8 @@ fun SavedScreen(vm: MainViewModel) {
             modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
-            icon = { Icon(Icons.Filled.Add, null) },
+            // The button hides its text from screen readers, so the icon carries the label.
+            icon = { Icon(Icons.Filled.Add, "Add location") },
             text = { Text("Add location") },
         )
     }
