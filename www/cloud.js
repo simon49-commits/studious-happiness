@@ -2,7 +2,7 @@
    One row per person in public.backups (records), photos in the private "vault" bucket under <user id>/.
    Row Level Security means each person can only read and write their own data. */
 (function(){
-  const URL = 'https://lhaeinfxneaiuwdxkdry.supabase.co';
+  const URL = window.TK_URL || 'https://lhaeinfxneaiuwdxkdry.supabase.co';
   const KEY = 'sb_publishable_f65ewnWM9dqL0AbQQagUQQ_2y2kTqSj';
   const META = 'taxkeep_cloud';
   let client = null, session = null, listeners = [];
@@ -27,6 +27,7 @@
     if (/rate limit|too many/i.test(m)) return 'Too many tries. Wait a few minutes and try again.';
     if (/failed to fetch|network|load failed/i.test(m)) return 'No internet connection. Try again when you\'re online.';
     if (/relation .* does not exist|backups/i.test(m) && /exist|schema/i.test(m)) return 'The cloud isn\'t set up yet (database setup step missing).';
+    if (/firms_owner_fkey|violates foreign key/i.test(m)) return 'This account owns a firm in TaxKeep Pro, so it can\'t be deleted here.';
     return m;
   };
   function dataUrlToBlob(d){ const [h, b] = d.split(','); const type = (h.match(/data:([^;]+)/) || [])[1] || 'application/octet-stream';
@@ -101,11 +102,13 @@
   async function deleteAll(){
     const c = await sb(); if (!session) throw new Error('Sign in first.');
     const uid = session.user.id;
+    const own = await c.from('firms').select('id').eq('owner', uid); if (own.data && own.data.length) throw new Error('This account owns a firm in TaxKeep Pro, so it can\'t be deleted here.');
     for (;;){ // remove every photo first (Storage won't let the database delete them)
       const { data } = await c.storage.from('vault').list(uid, { limit: 100 });
       if (!data || !data.length) break;
       const { error } = await c.storage.from('vault').remove(data.map(o => `${uid}/${o.name}`)); if (error) throw new Error(friendly(error));
     }
+    if (window.TaxKeepShare) for (const g of await TaxKeepShare.list().catch(() => [])) await TaxKeepShare.disconnect(g.id);
     await c.from('backups').delete().eq('user_id', uid);
     const { error } = await c.rpc('delete_my_account'); if (error) throw new Error(friendly(error));
     await signOut(); try { localStorage.removeItem(META); } catch(e){}
@@ -113,5 +116,5 @@
   const lastBackup = () => meta().last || 0;
   const pending = fileIds => { const m = meta(); return fileIds.filter(f => !m.files || m.files[f.id] !== f.size).length; };
 
-  window.TaxKeepCloud = { init, onChange, user, signUp, signIn, signOut, resetPassword, backup, restore, info, deleteAll, lastBackup, pending, friendly };
+  window.TaxKeepCloud = { init, onChange, user, signUp, signIn, signOut, resetPassword, backup, restore, info, deleteAll, lastBackup, pending, friendly, client: sb, toBlob: dataUrlToBlob, toDataUrl: blobToDataUrl };
 })();

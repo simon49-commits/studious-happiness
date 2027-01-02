@@ -66,3 +66,14 @@ Export ZIP now holds one PDF (summary, income box by box and by entry/type/month
 - GST/HST: inventory counts only the GST shown on invoices (basic groceries are zero-rated); no quick-method comparison for resellers.
 - Business name in the summary PDF.
 - Sample data: "Grocery store (big business)", a full year with about $1.3M in sales and about 158 bills/invoices.
+
+## TaxKeep Pro (preparers and firms)
+
+`pro/` is the web dashboard for tax preparers. `pro/build.sh` makes two single-file pages:
+
+- `pro/dist/index.html`: the live dashboard (sign in, real clients). Host it anywhere that serves static pages.
+- `pro/dist/demo.html`: a sample firm with made-up clients. Nothing leaves the browser.
+
+Database: run `supabase/setup.sql`, then `supabase/pro.sql`, in the Supabase SQL Editor. `pro.sql` holds the access rules: a firm sees only what a client sends, clients never see a firm's private notes or fees, and disconnecting deletes what was shared.
+
+`www/core.js` is shared by the app and the dashboard, so the worksheets, estimate and check-up always match.

@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaxKeep Pro</title>
+<meta name="claude:search" content="TaxKeep Pro, a practice dashboard for Canadian tax preparers and accounting firms. See every client by stage, open a client's package line by line with automatic checks, request documents, message, deliver returns and track fees. Opens on a sample firm with made-up clients. Green and white, works on a phone or a desktop.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#08150f);--card:light-dark(#fff,#0f2119);--soft:light-dark(#f1f6f3,#142a20);--ink:light-dark(#0d1f17,#eef6f1);--mute:light-dark(#54665d,#9fb4a9);--line:light-dark(#dbe5df,#234034);--brand:light-dark(#047857,#34d399);--on:light-dark(#fff,#052e22);--deep:light-dark(#053b2b,#04100b);--gold:#f5b83d;--bad:light-dark(#b42318,#ff8a7a);--badbg:light-dark(#fdecea,#3a1813);--warn:light-dark(#8a5300,#f5c766);--warnbg:light-dark(#fff4d9,#33270b);--okbg:light-dark(#e3f6ec,#123226)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:var(--brand)}
+h1,h2,h3{line-height:1.15;margin:0;font-weight:800;letter-spacing:-.01em}h1{font-size:clamp(25px,3.4vw,36px)}h2{font-size:20px}h3{font-size:16px;font-weight:700}p{margin:0}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.b,.tabs button,#note button,.seg button,.tag,.av{flex:none}.mute{color:var(--mute)}.sm{font-size:13.5px}.num{font-variant-numeric:tabular-nums}.r{text-align:right}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}.grow{flex:1}.nw{white-space:nowrap}.cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}[hidden]{display:none!important}
+.b{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;min-height:42px;font-weight:600;white-space:nowrap}.b{max-width:100%}.b.grow{flex:1;overflow:hidden;text-overflow:ellipsis}.b:hover{border-color:var(--brand)}.b.p{background:var(--brand);border-color:var(--brand);color:var(--on)}.b.t{border-color:transparent;background:none;color:var(--brand);padding-inline:8px}.b.x{color:var(--bad)}.b:disabled{opacity:.5}.b.s{min-height:34px;padding:5px 11px;font-size:13.5px}
+.f{width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;min-height:42px;font-size:16px}textarea.f{min-height:96px;resize:vertical}label.l{display:block;font-size:13.5px;font-weight:600;margin:12px 0 4px}
+.tag{display:inline-block;border-radius:6px;padding:1px 8px;font-size:13px;font-weight:600;background:var(--soft);white-space:nowrap}.tag.bad{background:var(--badbg);color:var(--bad)}.tag.warn{background:var(--warnbg);color:var(--warn)}.tag.ok{background:var(--okbg);color:var(--brand)}
+#app{display:grid;grid-template-columns:212px minmax(0,1fr);min-height:100%}
+#side{background:var(--deep);color:#e9f5ef;padding:18px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+#side .logo{display:flex;gap:10px;align-items:center;font-weight:800;font-size:18px;padding:0 8px 18px}#side .logo svg{width:30px;height:30px;flex:none}
+#side a{display:flex;gap:11px;align-items:center;color:#c8ded3;text-decoration:none;padding:10px;border-radius:10px;font-weight:600}#side a svg{width:20px;height:20px;flex:none}#side a:hover{background:#ffffff14}#side a.on{background:#fff;color:#053b2b}#side .foot{margin-top:auto;padding:8px;font-size:13.5px;color:#b5cdc1}
+#top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px clamp(16px,2.6vw,32px);display:flex;gap:10px;align-items:center}#top .find{position:relative;flex:1;max-width:460px}
+#hits{position:absolute;inset:46px 0 auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px #0003;overflow:hidden}#hits button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;background:none;padding:11px 14px;min-height:44px}#hits button:hover,#hits button.on{background:var(--soft)}
+#view{padding:22px clamp(16px,2.6vw,32px) 60px;max-width:1320px}
+#note{background:var(--gold);color:#2b1d00;padding:7px clamp(16px,2.6vw,32px);font-size:13.5px;font-weight:600;display:flex;gap:12px;align-items:center;justify-content:space-between}#note button{background:#2b1d00;color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:700;white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:26px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw}#toast.on{opacity:1}
+#dlg{border:0;border-radius:18px;padding:22px;width:min(540px,calc(100vw - 24px));max-height:88vh;overflow:auto;background:var(--card);color:var(--ink);box-shadow:0 30px 80px #0006}#dlg::backdrop{background:#04100bb0}
+/* today */
+.hero{background:var(--deep);color:#eef8f2;border-radius:22px;padding:clamp(18px,2.6vw,30px)}.hero h1{max-width:22ch}.hero .mute{color:#a9c6b8}
+.flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;margin-top:22px}.flow>button{border:0;background:#ffffff12;color:inherit;text-align:left;padding:12px 12px 14px;display:block;min-height:150px}.flow>button:first-child{border-radius:14px 0 0 14px}.flow>button:last-child{border-radius:0 14px 14px 0}.flow>button:hover{background:#ffffff22}.flow b{display:block;font-size:32px;line-height:1;font-weight:800;margin-bottom:3px}.flow span{font-size:13.5px;color:#c9ded3}
+.dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:12px}.dots i{width:13px;height:13px;border-radius:4px;background:#5fd6a6}.dots i.h{background:var(--gold)}
+.key{display:flex;gap:16px;margin-top:12px;font-size:13.5px;color:#c9ded3}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;background:#5fd6a6;margin-right:6px}.key i.h{background:var(--gold)}
+.two{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:28px;margin-top:26px;align-items:start}
+.list{border-top:1px solid var(--line)}.li{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 4px;min-height:56px}button.li:hover{background:var(--soft)}
+.av{width:36px;height:36px;border-radius:10px;background:var(--okbg);color:var(--brand);display:grid;place-items:center;font-weight:700;font-size:13.5px;flex:none}
+.bar{height:10px;border-radius:4px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;background:var(--brand);border-radius:0 4px 4px 0}
+/* clients */
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.tools .f{width:auto}.seg{display:inline-flex;background:var(--soft);border-radius:11px;padding:3px}.seg button{border:0;background:none;border-radius:9px;padding:7px 14px;min-height:38px;font-weight:600}.seg button.on{background:var(--card);box-shadow:0 1px 3px #0003}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}th{text-align:left;font-size:13.5px;color:var(--mute);font-weight:600;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}tr[data-c]{cursor:pointer}tr[data-c]:hover td{background:var(--soft)}td input[type=checkbox],.ck{width:19px;height:19px;accent-color:var(--brand);flex:none}
+.bulk{position:sticky;bottom:12px;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 14px;margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:4}.bulk .f{width:auto;color:var(--ink)}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(218px,1fr);gap:12px;overflow-x:auto;padding-bottom:10px}.col{background:var(--soft);border-radius:14px;padding:10px;min-height:220px}.col h3{padding:4px 4px 10px;display:flex;justify-content:space-between}.card{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:8px}.card:hover{border-color:var(--brand)}.col.over{outline:2px dashed var(--brand)}
+/* client file */
+.steps{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:16px 0 0}.steps button{border:0;background:var(--soft);padding:8px 4px;font-size:13px;font-weight:600;min-height:44px;line-height:1.15}.steps button:first-child{border-radius:10px 0 0 10px}.steps button:last-child{border-radius:0 10px 10px 0}.steps .was{background:var(--okbg);color:var(--brand)}.steps .on{background:var(--brand);color:var(--on)}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:18px 0}.tabs button{border:0;background:none;padding:10px 12px;min-height:44px;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;white-space:nowrap}.tabs button.on{color:var(--ink);border-color:var(--brand)}.tabs em{font-style:normal;background:var(--gold);color:#2b1d00;border-radius:8px;padding:0 6px;margin-left:5px;font-size:13px}
+.big{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-block:1px solid var(--line)}.big div{padding:14px 12px;border-left:1px solid var(--line)}.big div:first-child{border:0;padding-left:0}.big b{display:block;font-size:clamp(19px,2.3vw,27px);line-height:1.1;font-weight:800}
+.chk{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:flex-start}.chk .tag{flex:none;min-width:66px;text-align:center}.chk.off{opacity:.5}
+.note{background:var(--warnbg);color:var(--ink);border-radius:12px;padding:12px 14px;margin:14px 0}
+.en{width:100%}.en td{padding:7px 8px}.en .ln{color:var(--mute);width:84px;white-space:nowrap}.en tr.done td{color:var(--mute)}.en tr.diff td{background:var(--warnbg)}.cp{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 10px;min-height:36px;font-weight:700;font-variant-numeric:tabular-nums}.cp:hover{border-color:var(--brand);background:var(--okbg)}
+.docs{display:grid;grid-template-columns:232px minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}.docs .side{max-height:72vh;overflow:auto;border:1px solid var(--line);border-radius:12px}.docs .side button{display:flex;gap:8px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:10px;text-align:left;min-height:48px}.docs .side button.on{background:var(--okbg)}.pane{background:var(--soft);border-radius:14px;min-height:320px;display:grid;place-items:center;overflow:auto;max-height:76vh;padding:12px}.pane img{max-width:100%;box-shadow:0 4px 18px #0003;transition:transform .15s}.pane iframe{width:100%;height:70vh;border:0;background:#fff}
+.msgs{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;padding:4px}.m{max-width:78%;border-radius:16px;padding:10px 14px;background:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere}.m.me{align-self:flex-end;background:var(--brand);color:var(--on)}.m small{display:block;opacity:.8;font-size:13px}
+.cols{display:flex;align-items:flex-end;gap:6px;height:170px;border-bottom:1px solid var(--line);margin-top:14px}.cols div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:13px;gap:4px}.cols i{width:100%;max-width:38px;background:var(--brand);border-radius:4px 4px 0 0}.code{font-size:30px;font-weight:800;letter-spacing:.06em}
+.auth{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}.auth>div:first-child{background:var(--deep);color:#eef8f2;padding:clamp(24px,5vw,64px);display:flex;flex-direction:column;gap:18px;justify-content:center}.auth>div:last-child{padding:clamp(24px,5vw,64px);align-self:center;width:100%;max-width:520px}.auth ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}.auth li{border-top:1px solid #ffffff2b;padding-top:10px;color:#cfe5da}
+@media(max-width:900px){#app{display:block}#side{position:fixed;inset:auto 0 0;top:auto;height:auto;flex-direction:row;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:6;gap:2px}#side .logo,#side .foot{display:none}#side a{flex:1;flex-direction:column;gap:2px;font-size:13px;padding:6px 2px}#view{padding-bottom:110px}.two,.auth{grid-template-columns:minmax(0,1fr)}.auth{min-height:0}.docs{grid-template-columns:minmax(0,1fr)}.docs .side{max-height:210px}#toast{bottom:92px}.bulk{bottom:78px}}
+@media(max-width:600px){.flow{grid-template-columns:repeat(3,minmax(0,1fr))}.flow>button{min-height:118px;border-radius:10px!important}.big{grid-template-columns:1fr 1fr}.big div{border-left:0;padding:10px 0;border-bottom:1px solid var(--line)}.steps{grid-template-columns:repeat(4,1fr)}.steps button{border-radius:8px!important}.hm{display:none}.en .src{display:none}.en .ln{width:56px;white-space:normal}td,th{padding-inline:5px}.tools .f{flex:1 1 40%}.m{max-width:90%}.rq{flex-wrap:wrap}.rq>.grow{flex:1 0 100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<dialog id="dlg" aria-label="Dialog"></dialog><div id="toast" role="status"></div>
+<script>window.TK_ARTIFACT=true</script>
+<script>
+/* TaxKeep tax forms: slip definitions (box → T1 line) and preparer worksheets laid out like CRA forms.
+   Box and line numbers checked against CRA slip specifications and the T1 / T2125 forms. Organizes records; not a tax return. */
+(function(){
+  // Each box: [code, label, line or note, kind]. kind 'info' = shown on the slip but not added to a line.
+  const SLIP_TYPES = {
+    T4:      { name:'T4 – Employment income', boxes:[
+      ['14','Employment income','10100'], ['16','Employee CPP contributions','30800'], ['16A','Second CPP contributions (CPP2)','Schedule 8'],
+      ['18','Employee EI premiums','31200'], ['20','RPP contributions','20700'], ['22','Income tax deducted','43700'],
+      ['44','Union dues','21200'], ['46','Charitable donations','34900'], ['52','Pension adjustment','20600','info'] ] },
+    T4A:     { name:'T4A – Pension, retirement, annuity and other income', boxes:[
+      ['016','Pension or superannuation','11500'], ['018','Lump-sum payments','13000'], ['020','Self-employed commissions','T2125'],
+      ['022','Income tax deducted','43700'], ['024','Annuities','11500 or 13000'], ['028','Other income','13000'],
+      ['048','Fees for services','T2125'], ['105','Scholarships, bursaries','13010'] ] },
+    T4E:     { name:'T4E – Employment Insurance benefits', boxes:[ ['14','Total benefits paid','11900'], ['22','Income tax deducted','43700'] ] },
+    T4AP:    { name:'T4A(P) – CPP benefits', boxes:[ ['20','Taxable CPP benefits','11400'], ['22','Income tax deducted','43700'] ] },
+    T4AOAS:  { name:'T4A(OAS) – Old Age Security', boxes:[ ['18','Taxable pension paid','11300'], ['21','Net supplements paid','14600'], ['22','Income tax deducted','43700'] ] },
+    T5:      { name:'T5 – Investment income', boxes:[
+      ['13','Interest from Canadian sources','12100'], ['24','Actual amount of eligible dividends','','info'], ['25','Taxable amount of eligible dividends','12000'],
+      ['10','Actual amount of other dividends','','info'], ['11','Taxable amount of other dividends','12000'], ['18','Capital gains dividends','Schedule 3'] ] },
+    T3:      { name:'T3 – Trust income (mutual funds, ETFs)', boxes:[
+      ['21','Capital gains','Schedule 3'], ['26','Other income','13000'], ['49','Actual amount of eligible dividends','','info'],
+      ['50','Taxable amount of eligible dividends','12000'], ['23','Actual amount of other dividends','','info'], ['32','Taxable amount of other dividends','12000'] ] },
+    T2202:   { name:'T2202 – Tuition and enrolment', boxes:[
+      ['26','Total eligible tuition fees','Schedule 11'], ['24','Total months part-time','','count'], ['25','Total months full-time','','count'] ] },
+    T4RSP:   { name:'T4RSP – RRSP income', boxes:[ ['16','Annuity payments','12900'], ['22','Withdrawal and commutation payments','12900'], ['30','Income tax deducted','43700'] ] },
+    T5007:   { name:'T5007 – Benefits (workers\' comp, social assistance)', boxes:[ ['10','Workers\' compensation benefits','14400'], ['11','Social assistance payments','14500'] ] },
+    RRSP:    { name:'RRSP contribution receipt', boxes:[ ['amt','Contribution amount','20800'] ], hasPeriod:true },
+    T4FHSA:  { name:'T4FHSA – First Home Savings Account', boxes:[ ['amt','Amount shown on the slip','','info'] ] },
+    OTHER:   { name:'Other slip or statement', boxes:[ ['amt','Amount','','info'], ['tax','Income tax deducted','43700'] ], hasLabel:true },
+  };
+  const SLIP_ORDER = ['T4','T4A','T4E','T5','T3','T2202','RRSP','T4RSP','T4AP','T4AOAS','T5007','T4FHSA','OTHER'];
+  const short = t => ({ T4AP:'T4A(P)', T4AOAS:'T4A(OAS)', RRSP:'RRSP receipt', OTHER:'Other' }[t] || t);
+  // Which checklist documents each slip type satisfies (question id : doc index).
+  const DOC_SLIPS = { 'employed:0':['T4'], 'invest:0':['T5','T3'], 'rrsp:0':['RRSP'], 'fhsa:0':['T4FHSA'], 'student:0':['T2202'],
+    'benefits:0':['T4E'], 'benefits:1':['T4A','T4AP','T4AOAS'], 'benefits:2':['T4RSP'] };
+
+  const LINE_NAMES = {
+    '10100':'Employment income', '11300':'Old Age Security pension', '11400':'CPP or QPP benefits', '11500':'Other pensions and superannuation',
+    '11900':'Employment Insurance benefits', '12000':'Taxable amount of dividends', '12100':'Interest and other investment income',
+    '12900':'RRSP income', '13000':'Other income', '13010':'Scholarships, bursaries, fellowships', '14400':'Workers\' compensation benefits',
+    '14500':'Social assistance payments', '14600':'Net federal supplements' };
+
+  const T2125_LINES = {
+    b_adv:['8521','Advertising'], b_meals:['8523','Meals and entertainment (50% allowable)'], b_ins:['8690','Insurance'],
+    b_office:['8810','Office expenses'], b_supplies:['8811','Office stationery and supplies'], b_fees:['8860','Professional fees (legal, accounting)'],
+    b_rent:['8910','Rent'], b_repairs:['8960','Repairs and maintenance'], b_travel:['9200','Travel expenses'], b_phone:['9220','Telephone and utilities'],
+    b_bank:['8710','Interest and bank charges (incl. card processing fees)'], b_licence:['8760','Business taxes, licences and memberships'],
+    b_wages:['9060','Salaries, wages and benefits (incl. employer CPP/EI)'], b_freight:['9275','Delivery, freight and express'],
+    b_vehicle:['9281','Motor vehicle expenses (business-use share)'], b_other:['9270','Other expenses'], b_home:['9945','Business-use-of-home expenses (Part 7)'] };
+
+  const n = v => { const x = parseFloat(v); return isFinite(x) ? x : 0; };
+  const sum = a => a.reduce((s, v) => s + n(v), 0);
+
+  // GST/HST rates by province (2026). NS cut its HST to 14% on April 1, 2025.
+  const SALES_TAX = { ON:.13, NB:.15, NL:.15, PE:.15, NS:.14 };
+  const gstRate = prov => SALES_TAX[prov] || .05;
+  const PST = { MB:.07, SK:.06, BC:.07, QC:.09975 }; // receipt totals include these, so take GST out of the right total
+  // Quick method remittance rates for service businesses (CRA RC4058). Only where we're sure of the rate.
+  const QUICK = { AB:.036, BC:.036, MB:.036, SK:.036, QC:.036, NT:.036, NU:.036, YT:.036, ON:.088 };
+  const NO_ITC = new Set(['b_ins','b_wages','b_bank','b_licence']); // no GST/HST charged on these
+  function homeOfficeCalc(h){
+    if (!h || !n(h.area) || !n(h.total)) return null;
+    let pct = Math.min(1, n(h.area) / n(h.total));
+    if (h.shared) pct *= Math.min(1, n(h.hours) / 168);
+    const months = Math.min(12, Math.max(1, n(h.months) || 12)) / 12;
+    const emp = h.kind !== 'self';
+    const items = [['rent','Rent'],['elec','Electricity'],['heat','Heat'],['water','Water'],['internet','Internet (monthly fees)'],['maint','Maintenance and minor repairs'],
+      ['insurance','Home insurance'],['proptax','Property taxes'],['mortgage','Mortgage interest']];
+    const allowed = k => emp ? (['rent','elec','heat','water','internet','maint'].includes(k) || (h.commission && ['insurance','proptax'].includes(k))) : true;
+    const rows = items.filter(([k]) => n((h.exp || {})[k])).map(([k, l]) => ({ k, label: l, paid: n(h.exp[k]), ok: allowed(k), claim: allowed(k) ? n(h.exp[k]) * pct * months : 0 }));
+    return { pct, months, emp, rows, total: rows.reduce((t, r) => t + r.claim, 0) };
+  }
+
+  function build(ctx){
+    const { year, slips, receipts, income, contribs, selfEmployed, province, totalKm, mileage, catLabel, gst, homeOffice, who, inventory } = ctx;
+    const ho = homeOfficeCalc(homeOffice);
+    const ys = slips.filter(s => Number(s.year) === year);
+    const yr = receipts.filter(r => (r.date || '').startsWith(String(year)));
+    const yi = income.filter(x => x.year === year);
+    const sections = [];
+    const slipName = s => `${short(s.type)}${s.issuer ? ' – ' + s.issuer : ''}`;
+    // Collect slip boxes by line
+    const byLine = {}; const add = (line, amt, src) => { if (!amt) return; (byLine[line] = byLine[line] || []).push({ amt, src }); };
+    ys.forEach(s => { const def = SLIP_TYPES[s.type]; if (!def) return;
+      def.boxes.forEach(([code, label, line, kind]) => { const v = n((s.boxes || {})[code]); if (!v || kind === 'info' || kind === 'count' || !line) return; add(line, v, `${slipName(s)}, box ${code}`); }); });
+    const lineRow = (line, label) => { const L = byLine[line] || []; return L.length ? { line, label, amount: sum(L.map(x => x.amt)), src: L.map(x => x.src).join('; ') } : null; };
+
+    // 1. Income (T1 Step 2)
+    const incRows = ['10100','11300','11400','11500','11900','12000','12100','12900','13000','13010','14400','14500','14600'].map(l => lineRow(l, LINE_NAMES[l])).filter(Boolean);
+    ['11500 or 13000','Schedule 3'].forEach(l => { const r = lineRow(l, l === 'Schedule 3' ? 'Capital gains (and capital gains dividends) – Schedule 3' : 'Annuities – line depends on age/source'); if (r) incRows.push(r); });
+    const t4aBiz = lineRow('T2125', 'T4A self-employed commissions / fees for services – report on T2125');
+    if (t4aBiz) incRows.push(t4aBiz);
+    const logged = {}; yi.forEach(x => { (logged[x.type] = logged[x.type] || []).push(x); });
+    const LOG_LINE = { employment:['10100 / 10400','Job income logged'], benefits:['11300–11900','EI, pension & benefits logged'], invest:['12100','Interest & investments logged'],
+      rental:['12599','Rental income logged (gross, Form T776)'], other:['13000','Other income logged'], self:['13500','Self-employed / gig income logged (see T2125)'] };
+    const logRows = Object.keys(LOG_LINE).filter(k => logged[k]).map(k => ({ line: LOG_LINE[k][0], label: LOG_LINE[k][1], amount: sum(logged[k].map(x => x.amount)), src: `${logged[k].length} entr${logged[k].length === 1 ? 'y' : 'ies'}` }));
+    sections.push({ id:'income', title:'Income summary', form:'T1 – Step 2, total income',
+      rows: incRows, rows2: logRows, rows2Title:'Income logged in TaxKeep without a slip',
+      notes: [ incRows.length || logRows.length ? 'If an amount you logged is also on a slip, count it only once.' : '' , 'Taxable dividends (line 12000) use the taxable amounts from the slips, not the actual amounts.' ].filter(Boolean),
+      empty: !incRows.length && !logRows.length });
+
+    // Receipts by category
+    const rc = cat => yr.filter(r => r.category === cat);
+    const rTotal = cat => sum(rc(cat).map(r => r.amount));
+    const list = cat => rc(cat).sort((a, b) => (a.date || '').localeCompare(b.date || '')).map(r => [r.date, r.vendor || 'Receipt', r.note || '', r.amount]);
+    const contr = (acct) => contribs.filter(c => c.year === year && c.acct === acct && c.type === 'contrib');
+
+    // 2. Deductions (T1 Step 3)
+    const rrspSlips = sum(ys.filter(s => s.type === 'RRSP').map(s => (s.boxes || {}).amt));
+    const rrspLogged = sum(contr('rrsp').map(c => c.amount));
+    const dedRows = [
+      lineRow('20600','Pension adjustment (affects RRSP room)') || (() => { const pa = sum(ys.filter(s => s.type === 'T4').map(s => (s.boxes || {})['52'])); return pa ? { line:'20600', label:'Pension adjustment (affects RRSP room)', amount:pa, src:'T4 box 52' } : null; })(),
+      lineRow('20700','Registered pension plan deduction'),
+      (rrspSlips || rrspLogged) ? { line:'20800', label:'RRSP contributions (Schedule 7)', amount: rrspSlips || rrspLogged, src: rrspSlips ? 'RRSP receipts on file' : 'Contributions logged in TaxKeep (attach receipts)' } : null,
+      contr('fhsa').length ? { line:'20805', label:'FHSA contributions', amount: sum(contr('fhsa').map(c => c.amount)), src:'Contributions logged (check T4FHSA)' } : null,
+      (byLine['21200'] || rc('dues').length) ? { line:'21200', label:'Union, professional or like dues', amount: sum((byLine['21200'] || []).map(x => x.amt)) + rTotal('dues'), src:[byLine['21200'] ? 'T4 box 44' : '', rc('dues').length ? rc('dues').length + ' receipt(s)' : ''].filter(Boolean).join(' + ') } : null,
+      rc('childcare').length ? { line:'21400', label:'Child care expenses (Form T778)', amount: rTotal('childcare'), src: rc('childcare').length + ' receipt(s)' } : null,
+      rc('moving').length ? { line:'21900', label:'Moving expenses (Form T1-M)', amount: rTotal('moving'), src: rc('moving').length + ' receipt(s)' } : null,
+      (rc('employment').length || (ho && ho.emp && ho.total)) ? { line:'22900', label:'Other employment expenses (Form T777)', amount: rTotal('employment') + (ho && ho.emp ? ho.total : 0), src: [rc('employment').length ? rc('employment').length + ' receipt(s)' : '', ho && ho.emp && ho.total ? 'home office ' + Math.round(ho.pct * 100) + '% (T777 Part 4)' : ''].filter(Boolean).join(' + ') } : null,
+    ].filter(Boolean);
+    sections.push({ id:'deductions', title:'Deductions', form:'T1 – Step 3, net income', rows: dedRows,
+      notes:['RRSP contributions made in the first 60 days of next year can count for this year or next.', dedRows.some(r => r.line === '20600') ? 'The pension adjustment is shown for reference; it reduces next year\'s RRSP room.' : ''].filter(Boolean), empty: !dedRows.length });
+
+    // 3. Credits
+    const t2202 = ys.filter(s => s.type === 'T2202');
+    const donT4 = sum((byLine['34900'] || []).map(x => x.amt));
+    const credRows = [
+      lineRow('30800','CPP contributions on employment income'),
+      lineRow('Schedule 8','Second CPP contributions (CPP2) – Schedule 8'),
+      lineRow('31200','EI premiums on employment income'),
+      t2202.length ? { line:'32300', label:'Tuition (Schedule 11)', amount: sum(t2202.map(s => (s.boxes || {})['26'])), src: t2202.map(s => `T2202 ${s.issuer || ''} box 26`).join('; ') } : null,
+      rc('medical').length ? { line:'33099', label:'Medical expenses for you, spouse, dependent children under 18', amount: rTotal('medical'), src: rc('medical').length + ' receipt(s)' } : null,
+      (rc('donations').length || donT4) ? { line:'34900', label:'Donations and gifts (Schedule 9)', amount: rTotal('donations') + donT4, src:[rc('donations').length ? rc('donations').length + ' receipt(s)' : '', donT4 ? 'T4 box 46' : ''].filter(Boolean).join(' + ') } : null,
+      rc('accessibility').length ? { line:'31285', label:'Home accessibility expenses', amount: rTotal('accessibility'), src: rc('accessibility').length + ' receipt(s)' } : null,
+      rc('disability').length ? { line:'21500 / 33099', label:'Disability-related costs (preparer decides which applies)', amount: rTotal('disability'), src: rc('disability').length + ' receipt(s)' } : null,
+    ].filter(Boolean);
+    sections.push({ id:'credits', title:'Credits', form:'Schedule 1 and related schedules', rows: credRows,
+      notes:['Medical expenses can be for any 12-month period ending in this year. Check who each receipt is for.'], empty: !credRows.length });
+
+    // 4. Tax already paid
+    const taxRows = (byLine['43700'] || []).map(x => ({ line:'43700', label:x.src, amount:x.amt, src:'' }));
+    const taxLogged = sum(yi.map(x => x.tax));
+    if (taxLogged) taxRows.push({ line:'43700', label:'Tax deducted on income logged without a slip', amount: taxLogged, src:'' });
+    sections.push({ id:'tax', title:'Income tax already deducted', form:'T1 – line 43700', rows: taxRows,
+      total: taxRows.length ? sum(taxRows.map(r => r.amount)) : null, notes:[], empty: !taxRows.length });
+
+    // 5. T2125
+    const selfInc = yi.filter(x => x.type === 'self');
+    const bizR = yr.filter(r => String(r.category).startsWith('b_'));
+    if (selfEmployed || selfInc.length || bizR.length || t4aBiz){
+      const kmBiz = sum(mileage.filter(m => m.year === year).map(m => m.km)), kmTot = n(totalKm[year]);
+      const usePct = kmTot > 0 ? Math.min(1, kmBiz / kmTot) : null;
+      const gross = sum(selfInc.map(x => x.amount)), gst = sum(selfInc.map(x => x.gst));
+      const exp = Object.keys(T2125_LINES).map(cat => {
+        const raw = sum(bizR.filter(r => r.category === cat).map(r => r.amount)); if (!raw) return null;
+        let amt = raw, note = '';
+        if (cat === 'b_meals'){ amt = raw * 0.5; note = `50% of ${raw.toFixed(2)}`; }
+        if (cat === 'b_vehicle'){ if (usePct !== null){ amt = raw * usePct; note = `${Math.round(usePct * 100)}% business use of ${raw.toFixed(2)}`; } else note = 'Business-use % not set (enter total km)'; }
+        if (cat === 'b_home'){ if (ho && !ho.emp){ amt = raw * ho.pct; note = `${Math.round(ho.pct * 100)}% of ${raw.toFixed(2)} (workspace share)`; } else note = 'Set up Home office so TaxKeep can apply your workspace share'; }
+        return { line: T2125_LINES[cat][0], label: T2125_LINES[cat][1], amount: amt, src: note || `${bizR.filter(r => r.category === cat).length} receipt(s)` };
+      }).filter(Boolean);
+      if (ho && !ho.emp && ho.total && !exp.some(e => e.line === '9945')) exp.push({ line:'9945', label: T2125_LINES.b_home[1], amount: ho.total, src: `${Math.round(ho.pct * 100)}% workspace share (Part 7)` });
+      else if (ho && !ho.emp && ho.total){ const h = exp.find(e => e.line === '9945'); h.amount += ho.total; h.src += ' + home costs entered'; }
+      // Part 4: cost of goods sold (retail and resale businesses)
+      const purchases = sum(bizR.filter(r => r.category === 'b_inventory').map(r => r.amount));
+      const inv = inventory || {}, open = n(inv.open), close = n(inv.close);
+      const cogs = purchases || open || close ? open + purchases - close : 0;
+      const totalExp = sum(exp.filter(e => e.line !== '9945').map(e => e.amount));
+      let home = sum(exp.filter(e => e.line === '9945').map(e => e.amount));
+      const preHome = gross - cogs - totalExp;
+      if (home > Math.max(0, preHome)){ const h = exp.find(e => e.line === '9945'); h.src += ` · limited to ${Math.max(0, preHome).toFixed(2)}: it can't create a loss (rest carries forward)`; home = Math.max(0, preHome); h.amount = home; }
+      const rows = [ { line:'Part 3C', label:'Gross business income (logged)', amount: gross, src: `${selfInc.length} payment(s)` } ];
+      if (gst) rows.push({ line:'Part 3C', label:'GST/HST collected (not income if registered – check)', amount: gst, src:'' });
+      if (t4aBiz) rows.push({ line:'Part 3C', label:'T4A boxes 020 / 048 (may already be in the logged income)', amount: t4aBiz.amount, src: t4aBiz.src });
+      if (cogs){
+        rows.push({ line:'8300', label:'Opening inventory', amount: open, src: open ? '' : 'Not entered' },
+          { line:'8320', label:'Purchases during the year (goods for resale)', amount: purchases, src: `${bizR.filter(r => r.category === 'b_inventory').length} supplier invoice(s)` },
+          { line:'8500', label:'Closing inventory (subtracted)', amount: -close, src: close ? 'Count at year end' : 'Not entered yet' },
+          { line:'8518', label:'Cost of goods sold', amount: cogs, src:'', strong:true },
+          { line:'8519', label:'Gross profit', amount: gross - cogs, src: gross ? `${Math.round((gross - cogs) / gross * 1000) / 10}% margin` : '', strong:true });
+      }
+      rows.push(...exp);
+      rows.push({ line:'9368', label:'Total business expenses (before business-use-of-home)', amount: totalExp, src:'', strong:true });
+      rows.push({ line:'9946', label:'Estimated net income (to T1 line 13500)', amount: gross - cogs - totalExp - home, src:'Before CCA and other adjustments', strong:true });
+      sections.push({ id:'t2125', title:'Business income and expenses', form:'T2125 – Statement of Business or Professional Activities', rows,
+        notes:[ `Mileage: ${kmBiz.toLocaleString('en-CA')} business km of ${kmTot ? kmTot.toLocaleString('en-CA') : '?'} total km (Part 5).`, 'Capital cost allowance (CCA) for equipment or vehicles is not included here.',
+          gst && gst.registered ? 'Expenses include the GST/HST paid. If you claim it back as input tax credits, your preparer takes it out of these expenses.' : '',
+          cogs && !close ? 'Enter your closing inventory (the value of stock on hand at year end) so cost of goods sold is right.' : '' ].filter(Boolean), empty:false });
+    }
+
+    // Home office worksheet
+    if (ho && ho.rows.length){
+      sections.push({ id:'home', title: ho.emp ? 'Home office (employee)' : 'Business-use-of-home', form: ho.emp ? 'T777 Part 4 – work-space-in-the-home expenses (needs T2200)' : 'T2125 Part 7',
+        detail:{ cols:['Expense','Paid','Share','Claim'], rows: ho.rows.map(r => [r.label + (r.ok ? '' : ' (not allowed for salaried employees)'), r.paid, r.ok ? Math.round(ho.pct * 100) + '%' : '–', r.claim]) },
+        total: ho.total, notes: [ `Workspace: ${Math.round(ho.pct * 1000) / 10}% of the home${homeOffice.shared ? ' (shared space, by hours used)' : ''}, ${Math.round(ho.months * 12)} month(s).`,
+          ho.emp ? 'Only if your employer signs Form T2200 and you worked from home more than 50% of the time for at least 4 weeks in a row, or the space is used only for work and to meet clients.' : '' ].filter(Boolean), empty:false });
+    }
+    // GST/HST return worksheet
+    if (gst && gst.registered && (selfInc.length || bizR.length)){
+      const rate = gstRate(province), q = QUICK[province];
+      const sales = sum(selfInc.map(x => x.amount)), collected = sum(selfInc.map(x => x.gst));
+      const kmB = sum(mileage.filter(m => m.year === year).map(m => m.km)), kmT = n(totalKm[year]), use = kmT > 0 ? Math.min(1, kmB / kmT) : 1;
+      let itc = 0, itcEst = 0;
+      bizR.forEach(r => { if (NO_ITC.has(r.category) || r.category === 'b_home') return;
+        if (r.category === 'b_inventory' && (r.gst == null || r.gst === '')) return; // goods for resale: only the GST shown on the invoice
+        let paid = r.gst != null && r.gst !== '' ? n(r.gst) : n(r.amount) * rate / (1 + rate + (PST[province] || 0)); if (r.gst == null || r.gst === '') itcEst++;
+        if (r.category === 'b_meals') paid *= .5; if (r.category === 'b_vehicle') paid *= use; itc += paid; });
+      const rows = [ { line:'101', label:'Sales and other revenue (before GST/HST)', amount: sales, src:`${selfInc.length} payment(s)` },
+        { line:'103', label:'GST/HST collected', amount: collected, src: collected ? 'From your income entries' : 'Enter the GST/HST collected on each payout (your app\'s tax summary shows it)' },
+        { line:'106', label:'Input tax credits (GST/HST paid on business costs)', amount: itc, src: itcEst ? `${itcEst} receipt(s) estimated at ${Math.round(rate * 1000) / 10}% of the total` : 'From your receipts' },
+        { line:'109', label:'Net tax (103 minus 106)', amount: collected - itc, src: collected - itc < 0 ? 'Refund' : 'To pay', strong:true } ];
+      const notes = [ gst.freq === 'quarterly' ? 'Quarterly filer: each quarter is due one month after it ends (Apr 30, Jul 31, Oct 31, Jan 31).' : 'Annual filer with business income: pay by April 30, file by June 15.',
+        'Insurance and residential rent have no GST/HST. Meals count at 50%, vehicle costs at your business-use share.' ];
+      const resale = bizR.some(r => r.category === 'b_inventory');
+      if (resale) notes.push('Basic groceries are zero-rated: no GST/HST is charged on them, so only taxable items count in line 103. The quick method uses different rates for stores that resell goods, so it isn\'t compared here.');
+      if (q && !resale){ const incl = sales + collected; const quick = Math.max(0, incl * q - Math.min(30000, incl) * .01);
+        rows.push({ line:'Quick', label:`Quick method instead (${(q * 100).toFixed(1)}% of sales incl. tax, less 1% of first $30,000)`, amount: quick, src: quick < collected - itc ? `About ${Math.round((collected - itc) - quick)} less than the regular method` : 'Regular method looks better', strong:false });
+        notes.push('The quick method needs Form GST74 filed with CRA before you use it. Your preparer can tell you which suits you.'); }
+      sections.push({ id:'gst', title:'GST/HST return', form:`GST34 – ${year}${gst.freq === 'quarterly' ? ' (whole year; split by quarter when filing)' : ' (annual)'}`, rows, notes, empty:false });
+    }
+
+    // 6. Detail lists for the preparer
+    const details = [
+      ['medical','Medical expenses – line 33099'], ['donations','Donations – Schedule 9'], ['childcare','Child care – Form T778 (provider name and SIN/BN needed)'],
+      ['moving','Moving expenses – Form T1-M'], ['employment','Employment expenses – Form T777 (needs T2200 or T2200S)'], ['dues','Union and professional dues – line 21200'],
+      ['tuition','Tuition receipts (T2202 is the official slip)'], ['accessibility','Home accessibility – line 31285'], ['disability','Disability-related'],
+      ['rent', province === 'MB' ? 'Rent / property tax – Manitoba credits (MB479)' : 'Rent / property tax – provincial credit form'], ['otherp','Other personal receipts'] ];
+    details.forEach(([cat, title]) => { const L = list(cat); if (L.length) sections.push({ id:'d_' + cat, title, form:'Receipt list', detail:{ cols:['Date','Payee','Note','Amount'], rows:L }, total: sum(L.map(r => r[3])), empty:false }); });
+    if (t2202.length) sections.push({ id:'d_t2202', title:'Tuition – Schedule 11', form:'T2202 slips', detail:{ cols:['Institution','Part-time months','Full-time months','Eligible fees'], rows: t2202.map(s => [s.issuer || 'T2202', String(n((s.boxes || {})['24'])), String(n((s.boxes || {})['25'])), n((s.boxes || {})['26'])]) }, total: sum(t2202.map(s => (s.boxes || {})['26'])), empty:false });
+    const rr = contr('rrsp'); if (rr.length) sections.push({ id:'d_rrsp', title:'RRSP contributions – Schedule 7', form:'Contributions logged', detail:{ cols:['Date','Account','','Amount'], rows: rr.map(c => [c.date, 'RRSP', '', n(c.amount)]) }, total: sum(rr.map(c => c.amount)), empty:false });
+    // Slip register
+    if (ys.length) sections.push({ id:'slips', title:'Slips on file', form:'Slip register', detail:{ cols:['Slip','Issuer','Key amount','Tax deducted'],
+      rows: ys.map(s => { const d = SLIP_TYPES[s.type] || SLIP_TYPES.OTHER; const first = d.boxes.find(b => b[3] !== 'count'); return [short(s.type), s.issuer || s.label || '', n((s.boxes || {})[first[0]]), n((s.boxes || {})['22'] || (s.boxes || {})['30'] || (s.boxes || {})['022'] || (s.boxes || {}).tax)]; }) }, empty:false });
+    return sections;
+  }
+
+  // PDF for the preparer (jsPDF + autotable)
+  function pdf(sections, meta){
+    const { jsPDF } = window.jspdf; const doc = new jsPDF({ unit:'pt', format:'letter' });
+    const money = v => new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(v || 0);
+    const W = doc.internal.pageSize.getWidth();
+    doc.setFillColor(14,124,93); doc.rect(0, 0, W, 64, 'F');
+    doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.text(meta.title || `Tax worksheets ${meta.year}`, 40, 40);
+    doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.text(`${meta.name || 'Client'} · ${meta.province} · prepared ${meta.date} with TaxKeep`, 40, 56);
+    doc.setTextColor(90,90,90); doc.setFontSize(9);
+    doc.text('Organized from the client\'s own records and slips. Not a tax return and not tax advice. Check every amount against the original slips and receipts.', 40, 82, { maxWidth: W - 80 });
+    let y = 124;
+    sections.filter(s => !s.empty).forEach(s => {
+      if (y > 680 || (s.newPage && y > 120)){ doc.addPage(); y = 50; }
+      if (s.part){ doc.setTextColor(233,162,59); doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text(s.part.toUpperCase(), 40, y); y += 16; }
+      doc.setTextColor(15,107,82); doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.text(s.title, 40, y);
+      doc.setTextColor(110,110,110); doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.text(s.form || '', 40, y + 13);
+      y += 20;
+      const opts = (head, body, amountCol) => ({ startY:y, head:[head], body, theme:'grid', margin:{ left:40, right:40 },
+        styles:{ fontSize:8.5, cellPadding:4, overflow:'linebreak' }, headStyles:{ fillColor:[230,242,238], textColor:[20,40,30], fontStyle:'bold' },
+        columnStyles:{ [amountCol]:{ halign:'right', cellWidth:80 } } });
+      if (s.rows && s.rows.length){
+        doc.autoTable({ ...opts(['Line','Description','Source','Amount'], s.rows.map(r => [r.line, r.label, r.src || '', money(r.amount)]), 3),
+          columnStyles:{ 0:{ cellWidth:62 }, 3:{ halign:'right', cellWidth:80 } },
+          didParseCell: d => { const r = s.rows[d.row.index]; if (d.section === 'body' && r && r.strong) d.cell.styles.fontStyle = 'bold'; } });
+        y = doc.lastAutoTable.finalY + 8;
+      }
+      if (s.rows2 && s.rows2.length){
+        doc.setFontSize(9); doc.setTextColor(60,60,60); doc.text(s.rows2Title, 40, y + 8); y += 12;
+        doc.autoTable({ ...opts(['Line','Description','Source','Amount'], s.rows2.map(r => [r.line, r.label, r.src || '', money(r.amount)]), 3), columnStyles:{ 0:{ cellWidth:62 }, 3:{ halign:'right', cellWidth:80 } } });
+        y = doc.lastAutoTable.finalY + 8;
+      }
+      if (s.detail && s.detail.cols.every(c => !c)){
+        doc.autoTable({ startY:y, body: s.detail.rows, theme:'plain', margin:{ left:40, right:40 }, styles:{ fontSize:9.5, cellPadding:3 },
+          columnStyles:{ 0:{ cellWidth:170, textColor:[90,100,95] }, 1:{ fontStyle:'bold' } } });
+        y = doc.lastAutoTable.finalY + 8;
+      } else if (s.detail){
+        doc.autoTable({ ...opts(s.detail.cols, s.detail.rows.map(r => r.map((c, i) => i === s.detail.cols.length - 1 && typeof c === 'number' ? money(c) : (typeof c === 'number' ? money(c) : c))), s.detail.cols.length - 1),
+          foot: s.total != null ? [[{ content:'Total', colSpan: s.detail.cols.length - 1 }, money(s.total)]] : undefined, footStyles:{ fillColor:[244,246,245], textColor:[20,20,20], fontStyle:'bold', halign:'right' } });
+        y = doc.lastAutoTable.finalY + 8;
+      } else if (s.total != null){ doc.setFontSize(10); doc.setTextColor(20,20,20); doc.setFont('helvetica','bold'); doc.text(`Total: ${money(s.total)}`, W - 40, y + 6, { align:'right' }); doc.setFont('helvetica','normal'); y += 14; }
+      (s.notes || []).forEach(t => { if (y > 740){ doc.addPage(); y = 50; } doc.setFontSize(8); doc.setTextColor(110,110,110); const lines = doc.splitTextToSize('• ' + t, W - 80); doc.text(lines, 40, y + 6); y += 10 * lines.length; });
+      y += 16;
+    });
+    const pages = doc.getNumberOfPages();
+    for (let i = 1; i <= pages; i++){ doc.setPage(i); doc.setFontSize(8); doc.setTextColor(150,150,150); doc.text(`${meta.footer || 'TaxKeep worksheets ' + meta.year} · page ${i} of ${pages}`, W / 2, doc.internal.pageSize.getHeight() - 20, { align:'center' }); }
+    return doc.output('blob');
+  }
+
+  // Best-effort reading of a photographed slip. Every value must be checked by the person.
+  function guessType(text){
+    const t = text.toUpperCase().replace(/\s+/g, ' ');
+    if (/T4A\s*\(?\s*OAS|OLD AGE SECURITY/.test(t)) return 'T4AOAS';
+    if (/T4A\s*\(?\s*P\b|CANADA PENSION PLAN BENEFITS/.test(t)) return 'T4AP';
+    if (/T4RSP|RRSP INCOME/.test(t)) return 'T4RSP';
+    if (/T4FHSA|FIRST HOME SAVINGS/.test(t)) return 'T4FHSA';
+    if (/T2202|TUITION AND ENROLMENT/.test(t)) return 'T2202';
+    if (/T5007/.test(t)) return 'T5007';
+    if (/T4E\b|EMPLOYMENT INSURANCE (AND OTHER )?BENEFITS/.test(t)) return 'T4E';
+    if (/T4A\b|PENSION, RETIREMENT, ANNUITY/.test(t)) return 'T4A';
+    if (/STATEMENT OF REMUNERATION|\bT4\b/.test(t)) return 'T4';
+    if (/\bT3\b|TRUST INCOME/.test(t)) return 'T3';
+    if (/\bT5\b|INVESTMENT INCOME/.test(t)) return 'T5';
+    if (/RRSP|RETIREMENT SAVINGS PLAN|CONTRIBUTION RECEIPT/.test(t)) return 'RRSP';
+    return null;
+  }
+  const AMT = '(\\d{1,3}(?:[ ,]\\d{3})*[.,]\\d{2}|\\d+[.,]\\d{2})';
+  const toNum = s => parseFloat(String(s).replace(/[ ,](?=\d{3}\b)/g, '').replace(',', '.'));
+  function parseSlip(text, type){
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const def = SLIP_TYPES[type]; const out = {};
+    if (!def) return out;
+    const codes = def.boxes.map(b => b[0]).filter(c => c !== 'amt' && c !== 'tax');
+    const norm = c => c.replace(/^0+/, '');
+    const amtRe = new RegExp(AMT), countRe = /^(\d{1,2})$/;
+    // A line that is only a box number (optionally "Box 14" / "Case 014").
+    const codeOf = l => { const m = l.match(/^(?:box|case)?\s*0{0,2}(\d{1,3}A?)\s*[:.]?$/i); return m ? m[1].toUpperCase() : null; };
+    const want = Object.fromEntries(def.boxes.map(b => [norm(b[0]), b]));
+    const take = (b, v) => { const [code, , , kind] = b; if (out[code] != null) return; if (kind === 'count'){ if (v >= 0 && v <= 12) out[code] = v; } else if (v > 0) out[code] = v; };
+    lines.forEach((l, i) => {
+      // 1) Box number alone on a line: the amount is on one of the next few lines (before the next box number).
+      const c = codeOf(l);
+      if (c && want[c]){
+        const b = want[c];
+        for (let k = i + 1; k < Math.min(lines.length, i + 5); k++){
+          if (b[3] === 'count'){ const m = lines[k].match(countRe); if (m){ take(b, +m[1]); break; } }
+          if (want[codeOf(lines[k])]) break;
+          if (b[3] !== 'count'){ const m = lines[k].match(amtRe); if (m){ take(b, toNum(m[1])); break; } }
+        }
+        return;
+      }
+      // 2) Box number and amount on the same line: "14 Employment income 46,215.80".
+      codes.forEach(code => {
+        const b = want[norm(code)];
+        const re = new RegExp(`(?:^|[^\\d.,])(?:(?:box|case)\\s*0{0,2}${norm(code)}(?![\\d.,A-Z])[^\\d\\n]{0,45}?|0{0,2}${norm(code)}(?![\\d.,A-Z])\\s*[A-Za-z'][^\\d\\n]{0,45}?)${b[3] === 'count' ? '(\\d{1,2})(?![\\d.,])' : AMT}`, 'i');
+        const m = l.match(re); if (m) take(b, b[3] === 'count' ? parseInt(m[1], 10) : toNum(m[1]));
+      });
+    });
+    if (def.boxes.some(b => b[0] === 'amt')){
+      const all = [...text.matchAll(new RegExp(AMT, 'g'))].map(m => toNum(m[1])).filter(v => v > 0);
+      if (all.length) out.amt = Math.max(...all);
+    }
+    const yr = text.match(/\b(20[2-3]\d)\b/); if (yr) out.__year = Number(yr[1]);
+    return out;
+  }
+
+  window.TaxKeepForms = { SLIP_TYPES, SLIP_ORDER, DOC_SLIPS, short, build, pdf, guessType, parseSlip, homeOfficeCalc, gstRate, QUICK };
+})();
+
+</script>
+<script>
+/* TaxKeep refund estimate: federal + provincial/territorial tax (everywhere except Quebec) for 2026 and 2027, federal + Manitoba for 2025.
+   Brackets, basic amounts, surtax, CPP and EI: CRA T4127 (122nd to 124th editions, full-year figures). Dividend, donation and medical figures: KPMG Tax Facts 2026 and TaxTips.
+   An estimate for planning only: ignores refundable credits (CWB, provincial credits), AMT, OAS clawback, carryforwards other than tuition. */
+(function(){
+  const I = Infinity;
+  const P = {
+    2027: { fed:{ br:[[60044,.14],[120088,.205],[186157,.26],[265203,.29],[I,.33]], low:.14, bpaMax:16879, bpaMin:15214, bpaFrom:186157, bpaTo:265203, cea:1540, medMax:2965 },
+            cpp:{ ympe:76700, yampe:87400, exempt:3500, rate:.0575 }, ei:{ rate:.0164, mie:70800 } },
+    2026: { fed:{ br:[[58523,.14],[117045,.205],[181440,.26],[258482,.29],[I,.33]], low:.14, bpaMax:16452, bpaMin:14829, bpaFrom:181440, bpaTo:258482, cea:1501, medMax:2890 },
+            cpp:{ ympe:74600, yampe:85000, exempt:3500, rate:.0595 }, ei:{ rate:.0163, mie:68900 } },
+    2025: { fed:{ br:[[57375,.145],[114750,.205],[177882,.26],[253414,.29],[I,.33]], low:.145, bpaMax:16129, bpaMin:14538, bpaFrom:177882, bpaTo:253414, cea:1471, medMax:2834 },
+            cpp:{ ympe:71300, yampe:81200, exempt:3500, rate:.0595 }, ei:{ rate:.0164, mie:65700 } } };
+  const NAMES = { AB:'Alberta', BC:'British Columbia', MB:'Manitoba', NB:'New Brunswick', NL:'Newfoundland and Labrador', NS:'Nova Scotia', NT:'Northwest Territories', NU:'Nunavut', ON:'Ontario', PE:'Prince Edward Island', QC:'Quebec', SK:'Saskatchewan', YT:'Yukon' };
+  // br: [up to, rate]; bpa basic amount; med medical threshold; don [first $200, over $200]; div [eligible, other] credit on the taxable amount.
+  const PROV = {
+    2026: {
+      AB:{ br:[[61200,.08],[154259,.10],[185111,.12],[246813,.13],[370220,.14],[I,.15]], bpa:22769, med:2942, don:[.60,.21], div:[.0812,.0218] },
+      BC:{ br:[[50363,.056],[100728,.077],[115648,.105],[140430,.1229],[190405,.147],[265545,.168],[I,.205]], bpa:13216, med:2748, don:[.056,.168], div:[.12,.0196], red:{ max:690, from:25570, rate:.0356 } },
+      MB:{ br:[[47000,.108],[100000,.1275],[I,.174]], bpa:15780, bpaOut:[200000,400000], med:1728, don:[.108,.174], div:[.08,.007835] },
+      NB:{ br:[[52333,.094],[104666,.14],[193861,.16],[I,.195]], bpa:13664, med:2854, don:[.094,.1795], div:[.14,.0275] },
+      NL:{ br:[[44678,.087],[89354,.145],[159528,.158],[223340,.178],[285319,.198],[570638,.208],[1141275,.213],[I,.218]], bpa:13094, med:2437, don:[.087,.218], div:[.063,.032] },
+      NS:{ br:[[30995,.0879],[61991,.1495],[97417,.1667],[157124,.175],[I,.21]], bpa:11932, med:1637, don:[.0879,.21], div:[.0885,.015] },
+      NT:{ br:[[53003,.059],[106009,.086],[172346,.122],[I,.1405]], bpa:18198, med:2890, don:[.059,.1405], div:[.115,.06] },
+      NU:{ br:[[55801,.04],[111602,.07],[181439,.09],[I,.115]], bpa:19659, med:2890, don:[.04,.115], div:[.0551,.0261] },
+      ON:{ br:[[53891,.0505],[107785,.0915],[150000,.1116],[220000,.1216],[I,.1316]], bpa:12989, med:2940, don:[.0505,.1116], div:[.10,.029863], surtax:[[5818,.20],[7446,.36]], onRed:300, ohp:true },
+      PE:{ br:[[33928,.095],[65820,.1347],[106890,.166],[142520,.1762],[200000,.19],[I,.20]], bpa:15000, med:1678, don:[.095,.20], div:[.105,.013] },
+      SK:{ br:[[54532,.105],[155805,.125],[I,.145]], bpa:20381, med:2735, don:[.105,.145], div:[.11,.02519] },
+      YT:{ br:[[58523,.064],[117045,.09],[181440,.109],[500000,.128],[I,.15]], bpa:'fed', cea:true, med:2890, don:[.064,.128], div:[.1202,.0067] } } };
+  // 2027: new brackets and basic amounts (T4127, January 2027). Medical thresholds are indexed by about 2%; Ontario's other-dividend credit drops to 1.99%.
+  const B27 = { AB:[[62424,157344,188813,251750,377625],23225], BC:[[50363,100728,115648,140430,190405,265545],13216], MB:[[47000,100000],15780], NB:[[53693,107388,198902],14019],
+    NL:[[46152,92303,164792,230710,294734,589469,1178938],15495], NS:[[32080,64160,100827,162624],12350], NT:[[54381,108765,176827],18672], NU:[[57252,114503,186156],20170],
+    ON:[[55023,110049,150000,220000],13261], PE:[[33928,65820,106890,142520,200000],15000], SK:[[55950,159856],21411], YT:[[60044,120088,186157,500000],'fed'] };
+  PROV[2027] = {};
+  Object.keys(B27).forEach(k => { const o = PROV[2026][k], [th, bpa] = B27[k];
+    PROV[2027][k] = { ...o, br: o.br.map((b, i) => [i < th.length ? th[i] : I, b[1]]), bpa, med: k === 'MB' || k === 'BC' || k === 'PE' ? o.med : Math.round(o.med * 1.02) }; });
+  Object.assign(PROV[2027].ON, { surtax:[[5940,.20],[7603,.36]], onRed:306, div:[.10,.0199] });
+  PROV[2025] = { MB: PROV[2026].MB }; // earlier years: Manitoba only (its figures have been frozen since 2024)
+  const MB = PROV[2026].MB;
+  // Ontario Health Premium by taxable income
+  const ohp = t => t <= 20000 ? 0 : t <= 36000 ? Math.min(300, .06 * (t - 20000)) : t <= 48000 ? Math.min(450, 300 + .06 * (t - 36000)) : t <= 72000 ? Math.min(600, 450 + .25 * (t - 48000)) : t <= 200000 ? Math.min(750, 600 + .25 * (t - 72000)) : Math.min(900, 750 + .25 * (t - 200000));
+  const n = v => { const x = parseFloat(v); return isFinite(x) ? x : 0; };
+  const r2 = v => Math.round(v * 100) / 100;
+  const bracketTax = (inc, br) => { let t = 0, lo = 0; for (const [hi, rate] of br){ if (inc > lo) t += (Math.min(inc, hi) - lo) * rate; lo = hi; } return t; };
+
+  function estimate(x){
+    const yr = P[x.year] ? x.year : (x.year > 2027 ? 2027 : 2025), p = P[yr], F = p.fed, T = (PROV[yr] || {})[x.province] || null;
+    const R = p.cpp.rate, base = R - .01; // base CPP earns a credit; the 1% enhancement is a deduction
+    const e = x.emp, o = x.other, d = x.deductions, c = x.credits;
+    const steps = [];
+    // CPP on self-employment (Schedule 8, simplified): 11.9% base+first enhancement, 8% CPP2.
+    const empPens = e.cpp > 0 ? e.cpp / p.cpp.rate + p.cpp.exempt : 0;
+    const se = Math.max(0, x.selfNet);
+    const sePens = Math.max(0, Math.min(empPens + se, p.cpp.ympe) - Math.max(empPens, p.cpp.exempt));
+    const seCpp = sePens * p.cpp.rate * 2;
+    const seCpp2 = Math.max(0, Math.min(empPens + se, p.cpp.yampe) - Math.max(empPens, p.cpp.ympe)) * .08;
+    const seBaseHalf = seCpp * (base / (R * 2));
+
+    // Total income
+    const div = n(o.eligDivTaxable) + n(o.otherDivTaxable);
+    const income = n(e.income) + n(o.pension) + n(o.oas) + n(o.cppBen) + n(o.ei) + n(o.interest) + div + n(o.capGains) * .5
+      + n(o.rrspIncome) + n(o.other) + n(o.scholarship) + n(o.rental) + n(o.wcb) + n(o.social) + x.selfNet;
+    steps.push(['Total income (line 15000)', income]);
+    // Deductions → net income
+    const cppEnh = n(e.cpp) * (.01 / R) + n(e.cpp2) + seCpp * (.01 / R) + seCpp2;
+    const ded = n(d.rpp) + n(d.rrsp) + n(d.fhsa) + n(d.dues) + n(d.childcare) + n(d.moving) + n(d.employmentExp) + seBaseHalf + cppEnh;
+    const net = Math.max(0, income - ded);
+    steps.push(['Deductions', -ded]);
+    steps.push(['Net income (line 23600)', net]);
+    const taxable = Math.max(0, net - n(o.wcb) - n(o.social));
+    steps.push(['Taxable income (line 26000)', taxable]);
+
+    // Federal
+    const bpa = net <= F.bpaFrom ? F.bpaMax : net >= F.bpaTo ? F.bpaMin : F.bpaMax - (F.bpaMax - F.bpaMin) * (net - F.bpaFrom) / (F.bpaTo - F.bpaFrom);
+    const cppBaseCredit = n(e.cpp) * (base / R) + seBaseHalf;
+    const eiCredit = Math.min(n(e.ei), p.ei.rate * p.ei.mie);
+    const cea = Math.min(F.cea, n(e.income));
+    const medFed = Math.max(0, n(c.medical) - Math.min(F.medMax, net * .03));
+    const tuition = n(c.tuition) + n(c.tuitionCarry);
+    const access = Math.min(20000, n(c.accessibility));
+    const fedAmounts = bpa + cppBaseCredit + eiCredit + cea + medFed + tuition + access;
+    const don = n(c.donations);
+    const fedDon = Math.min(200, don) * F.low + Math.max(0, don - 200) * .29;
+    const fedDtc = n(o.eligDivTaxable) * .150198 + n(o.otherDivTaxable) * .090301;
+    const fedGross = bracketTax(taxable, F.br);
+    const fedTax = Math.max(0, fedGross - fedAmounts * F.low - fedDon - fedDtc);
+    steps.push(['Federal tax', fedTax]);
+
+    // Provincial
+    let provTax = null;
+    if (T){
+      const low = T.br[0][1];
+      const pb = T.bpa === 'fed' ? bpa : !T.bpaOut ? T.bpa : net <= T.bpaOut[0] ? T.bpa : net >= T.bpaOut[1] ? 0 : T.bpa * (T.bpaOut[1] - net) / (T.bpaOut[1] - T.bpaOut[0]);
+      const med = Math.max(0, n(c.medical) - Math.min(T.med, net * .03));
+      const credits = (pb + cppBaseCredit + eiCredit + med + (T.cea ? cea : 0)) * low + Math.min(200, don) * T.don[0] + Math.max(0, don - 200) * T.don[1];
+      const dtc = n(o.eligDivTaxable) * T.div[0] + n(o.otherDivTaxable) * T.div[1];
+      provTax = Math.max(0, bracketTax(taxable, T.br) - credits);
+      if (T.surtax) provTax += T.surtax.reduce((t, [over, r]) => t + Math.max(0, provTax - over) * r, 0); // Ontario: before the dividend credit
+      provTax = Math.max(0, provTax - dtc);
+      if (T.onRed) provTax = Math.max(0, provTax - Math.max(0, T.onRed * 2 - provTax));
+      if (T.red) provTax = Math.max(0, provTax - Math.max(0, T.red.max - Math.max(0, net - T.red.from) * T.red.rate));
+      if (T.ohp) provTax += ohp(taxable);
+      steps.push([`${NAMES[x.province]} tax`, provTax]);
+    }
+    if (seCpp + seCpp2 > 0) steps.push(['CPP on self-employment (Schedule 8)', seCpp + seCpp2]);
+    const total = fedTax + (provTax || 0) + seCpp + seCpp2;
+    const paid = n(x.taxPaid);
+    steps.push(['Income tax already deducted (line 43700)', paid ? -paid : 0]);
+    const result = paid - total; // positive = refund
+    return { year: yr, yearNote: yr !== x.year ? `Uses ${yr} rates` : '', steps: steps.map(([l, v]) => [l, r2(v)]),
+      income: r2(income), net: r2(net), taxable: r2(taxable), fedTax: r2(fedTax), provTax: provTax == null ? null : r2(provTax), seCpp: r2(seCpp + seCpp2),
+      total: r2(total), paid: r2(paid), result: r2(result), provIncluded: provTax != null,
+      provName: NAMES[x.province] || '',
+      marginal: F.br.find(b => taxable < b[0])[1] + (T ? T.br.find(b => taxable < b[0])[1] : 0),
+      medThreshold: { fed: r2(Math.min(F.medMax, net * .03)) } };
+  }
+  // Medical claim comparison between spouses: claim goes on the return with the lower threshold.
+  function medicalThreshold(year, net){ const F = (P[year] || P[2027]).fed; return { fed: Math.min(F.medMax, n(net) * .03), low: F.low }; }
+  window.TaxKeepEstimate = { estimate, medicalThreshold, MB, P, PROV, NAMES };
+})();
+
+</script>
+<script>
+/* TaxKeep core: the worksheet, estimate, check-up and package logic shared by the client app and TaxKeep Pro.
+   Everything works on one plain object, "d" (the year's records), so both sides always get the same answer. */
+(function(){
+  const F = window.TaxKeepForms, E = window.TaxKeepEstimate;
+  const num = v => { const x = parseFloat(v); return isFinite(x) ? x : 0; };
+  const sum = a => a.reduce((t, v) => t + num(v), 0);
+  const cad = v => new Intl.NumberFormat('en-CA', { style:'currency', currency:'CAD', maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 }).format(v || 0);
+  const box = (s, b) => num((s.boxes || {})[b]);
+  const slipsOf = (d, y) => (d.slips || []).filter(s => Number(s.year) === (y || d.year));
+  const recOf = d => (d.receipts || []).filter(r => String(r.date || '').startsWith(String(d.year)));
+  const incOf = d => (d.income || []).filter(x => x.year === d.year);
+  const isSelf = d => { const k = (d.profile || {}).kinds || {}; return !!(k.gig || k.business || (d.profile || {}).selfEmployed); };
+  const nm = s => `${F.short(s.type)}${s.issuer ? ' from ' + s.issuer : ''}`;
+  const LABELS = { medical:'Medical & dental', donations:'Donations', childcare:'Childcare', moving:'Moving', tuition:'Tuition & education', disability:'Disability-related', accessibility:'Home accessibility', dues:'Union & professional dues', employment:'Employment expenses', rent:'Rent / property tax', otherp:'Other personal',
+    b_inventory:'Inventory / goods for resale', b_wages:'Wages & payroll', b_adv:'Advertising', b_meals:'Meals & entertainment', b_office:'Office expenses', b_supplies:'Supplies', b_fees:'Legal & accounting fees', b_rent:'Business rent', b_repairs:'Repairs & maintenance', b_phone:'Phone, internet & utilities', b_bank:'Bank & card fees', b_freight:'Delivery & freight', b_licence:'Licences & memberships', b_travel:'Travel', b_vehicle:'Vehicle (fuel, repairs, insurance)', b_home:'Business-use-of-home', b_ins:'Insurance', b_other:'Other business' };
+  const catLabel = c => LABELS[c] || 'Other';
+
+  function sections(d){
+    return F.build({ year:d.year, slips:d.slips || [], receipts:d.receipts || [], income:d.income || [], contribs:d.contribs || [], selfEmployed:isSelf(d), province:(d.profile || {}).province,
+      totalKm:d.totalKm || {}, mileage:d.mileage || [], catLabel, gst: isSelf(d) ? d.gst : null, homeOffice:d.homeOffice, inventory:(d.inventory || {})[d.year] });
+  }
+  function inputs(d, secs){
+    secs = secs || sections(d);
+    const ys = slipsOf(d), ss = (t, b) => sum(ys.filter(s => s.type === t).map(s => (s.boxes || {})[b])), hasS = (...t) => ys.some(s => t.includes(s.type));
+    const row = (id, line) => { const sc = secs.find(x => x.id === id), r = sc && (sc.rows || []).find(x => x.line === line); return r ? num(r.amount) : 0; };
+    const yi = incOf(d), logged = t => sum(yi.filter(x => x.type === t).map(x => x.amount));
+    const lim = (d.room || {}).rrspLimit, rrspLimit = lim !== '' && lim != null ? num(lim) : Infinity, noa = d.noa && d.noa.forYear === d.year ? d.noa : {};
+    return { year:d.year, province:(d.profile || {}).province, selfNet: secs.some(x => x.id === 't2125') ? row('t2125', '9946') : ss('T4A','020') + ss('T4A','048'),
+      emp:{ income: hasS('T4') ? ss('T4','14') : logged('employment'), cpp:ss('T4','16'), cpp2:ss('T4','16A'), ei:ss('T4','18') },
+      other:{ pension:ss('T4A','016') + ss('T4A','024'), oas:ss('T4AOAS','18'), cppBen:ss('T4AP','20'), ei:ss('T4E','14') + (hasS('T4E','T4AP','T4AOAS','T4A') ? 0 : logged('benefits')),
+        interest:ss('T5','13') + (hasS('T5','T3') ? 0 : logged('invest')), eligDivTaxable:ss('T5','25') + ss('T3','50'), otherDivTaxable:ss('T5','11') + ss('T3','32'),
+        capGains:ss('T5','18') + ss('T3','21'), rrspIncome:ss('T4RSP','16') + ss('T4RSP','22'), other:ss('T4A','018') + ss('T4A','028') + ss('T3','26') + logged('other'),
+        scholarship: hasS('T2202') ? 0 : Math.max(0, ss('T4A','105') - 500), rental:logged('rental'), wcb:ss('T5007','10'), social:ss('T5007','11') },
+      deductions:{ rpp:row('deductions','20700'), rrsp:Math.min(row('deductions','20800'), rrspLimit), fhsa:row('deductions','20805'), dues:row('deductions','21200'),
+        childcare:row('deductions','21400'), moving:row('deductions','21900'), employmentExp:row('deductions','22900') },
+      credits:{ medical:row('credits','33099'), donations:row('credits','34900'), tuition:row('credits','32300'), tuitionCarry:num(noa.tuitionCarry), accessibility:row('credits','31285') },
+      taxPaid: sum(((secs.find(x => x.id === 'tax') || {}).rows || []).map(r => r.amount)) };
+  }
+  function spouseClaims(d, kind, net){
+    const h = d.household || {}; if (!h.spouse || h.spouseNet === '' || h.spouseNet == null) return false;
+    if (kind === 'medical'){ if (h.medicalBy === 'me') return false; if (h.medicalBy === 'spouse') return true; }
+    return num(h.spouseNet) < net; // medical (auto) and child care go to the lower-income spouse
+  }
+  // tweak: { rrsp, fhsa, income, self, medical, donations } added on top of the real records (the what-if planner)
+  function estimate(d, secs, tweak){
+    const x = inputs(d, secs), t = tweak || {};
+    x.deductions.rrsp += num(t.rrsp); x.deductions.fhsa += num(t.fhsa); x.emp.income += num(t.income); x.selfNet += num(t.self); x.credits.donations += num(t.donations); x.credits.medical += num(t.medical); x.taxPaid += num(t.tax);
+    let e = E.estimate(x); const moved = [];
+    if (x.credits.medical && spouseClaims(d, 'medical', e.net)){ moved.push(['Medical expenses', x.credits.medical]); x.credits.medical = 0; }
+    if (x.deductions.childcare && spouseClaims(d, 'childcare', e.net)){ moved.push(['Child care', x.deductions.childcare]); x.deductions.childcare = 0; }
+    if (moved.length) e = E.estimate(x);
+    e.moved = moved; e.inputs = x; e.empty = e.income <= 0; // no income yet: a refund of all tax deducted would be misleading
+    return e;
+  }
+
+  /* ---- Check-up: mistakes and missing things, worst first. go = where to fix it in the app; firm = only useful to a preparer. ---- */
+  function checks(d, opt){
+    const early = new Date() < new Date(d.year + 1, 2, 1); // slips aren't due until the end of February
+    const out = [], add = (level, t, b, go, x) => out.push({ level, t, b, go, ...(x || {}) });
+    const ys = slipsOf(d), rs = recOf(d), yi = incOf(d), ps = E.P[d.year] || E.P[2027], t4 = ys.filter(s => s.type === 'T4');
+    t4.forEach(s => {
+      const inc = box(s,'14'), cpp = box(s,'16'), ei = box(s,'18'), tax = box(s,'22');
+      if (!inc){ add('bad', `${nm(s)}: box 14 is empty`, 'Add the employment income, or every total is wrong.', 'slip:' + s.id); return; }
+      const maxC = (ps.cpp.ympe - ps.cpp.exempt) * ps.cpp.rate, maxE = ps.ei.mie * ps.ei.rate, wantE = Math.min(inc, ps.ei.mie) * ps.ei.rate, wantC = Math.max(0, Math.min(inc, ps.cpp.ympe) - ps.cpp.exempt) * ps.cpp.rate;
+      if (cpp > maxC + 1) add('bad', `${nm(s)}: box 16 is over the yearly CPP maximum`, `${cad(cpp)} entered, but the most anyone pays is ${cad(maxC)}. Check it against the slip.`, 'slip:' + s.id);
+      else if (cpp && wantC && cpp < wantC * .7) add('warn', `${nm(s)}: box 16 looks low`, `${cad(inc)} of pay usually means about ${cad(wantC)} of CPP. Check for a misread number.`, 'slip:' + s.id, { firm:true });
+      if (ei > maxE + 1) add('bad', `${nm(s)}: box 18 is over the yearly EI maximum`, `${cad(ei)} entered, but the most anyone pays is ${cad(maxE)}. Check it against the slip.`, 'slip:' + s.id);
+      else if (ei && (ei > wantE * 1.1 + 5 || ei < wantE * .8)) add('warn', `${nm(s)}: box 18 doesn't match the pay`, `${cad(inc)} of pay usually means about ${cad(wantE)} of EI.`, 'slip:' + s.id, { firm:true });
+      if (tax > inc * .5) add('bad', `${nm(s)}: box 22 is more than half the pay`, 'The boxes may be swapped or misread. Check them against the slip.', 'slip:' + s.id);
+      else if (!tax && inc > 25000) add('warn', `${nm(s)}: no tax deducted`, `Box 22 is empty on ${cad(inc)} of pay. Add it if the slip shows one.`, 'slip:' + s.id);
+    });
+    if (t4.length > 1){ const c = sum(t4.map(s => box(s,'16'))), m = (ps.cpp.ympe - ps.cpp.exempt) * ps.cpp.rate, e = sum(t4.map(s => box(s,'18'))), me = ps.ei.mie * ps.ei.rate;
+      if (c > m + 1) add('info', `CPP overpaid by about ${cad(c - m)}`, 'With more than one job you can pay too much CPP. It comes back on the return (line 44800).', 'slips');
+      if (e > me + 1) add('info', `EI overpaid by about ${cad(e - me)}`, 'It comes back on the return (line 45000).', 'slips'); }
+    // duplicates
+    const key = s => `${s.type}|${String(s.issuer || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8)}|${Object.values(s.boxes || {}).map(num).sort((a, b) => b - a)[0] || 0}`;
+    const seen = {}; ys.forEach(s => { const k = key(s); if (seen[k] && Object.values(s.boxes || {}).some(v => num(v))) add('bad', `${nm(s)} may be in twice`, 'Two slips have the same payer and amount. Delete one if it\'s a copy.', 'slip:' + s.id); seen[k] = 1; });
+    const rk = {}, dups = []; rs.forEach(r => { const k = `${r.date}|${num(r.amount).toFixed(2)}|${String(r.vendor || '').toLowerCase().slice(0, 8)}`; if (rk[k] && num(r.amount)) dups.push(r); rk[k] = 1; });
+    if (dups.length) add('warn', dups.length === 1 ? `${dups[0].vendor || 'A receipt'} (${cad(num(dups[0].amount))}) may be in twice` : `${dups.length} receipts may be in twice`, 'Same store, date and amount. Delete any copies.', 'open:' + dups[0].id);
+    const zero = rs.filter(r => !num(r.amount)); if (zero.length) add('warn', `${zero.length} receipt${zero.length > 1 ? 's have' : ' has'} no amount`, 'They count as $0 until you add it.', 'open:' + zero[0].id);
+    const np = rs.filter(r => !r.hasFile && ['medical','donations','childcare','moving','employment'].includes(r.category));
+    if (np.length) add('warn', `${np.length} claim${np.length > 1 ? 's have' : ' has'} no photo`, `${cad(sum(np.map(r => r.amount)))} of medical, donation or similar costs. CRA can ask to see each one.`, 'receipts');
+    // missing compared with last year
+    const last = (d.slips || []).filter(s => Number(s.year) === d.year - 1).concat(((d.prior || {}).slips) || []), norm = s => String(s.issuer || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 6);
+    const done = new Set(); last.filter(s => ['T4','T4A','T5','T3','T4AP','T4AOAS','T2202'].includes(s.type)).forEach(s => { const k = s.type + norm(s); if (done.has(k)) return; done.add(k);
+      if (!ys.some(c => c.type === s.type && (norm(c) === norm(s) || !norm(s)))) add(early ? 'info' : 'warn', `Last year you had a ${nm(s)}`, `There isn't one for ${d.year} yet. Add it when it comes, or ignore this if it stopped.`, 'slips'); });
+    // logged without a slip, or both
+    const lg = t => yi.filter(x => x.type === t);
+    if (lg('employment').length && !t4.length) add('info', 'Job income is logged, but there\'s no T4 yet', 'The T4 replaces what you logged once you add it.', 'slips');
+    if (lg('employment').length && t4.length) add('info', 'Job income is both logged and on a T4', 'The estimate uses the T4. Nothing is counted twice.', 'income', { firm:true });
+    if (lg('invest').length && !ys.some(s => ['T5','T3'].includes(s.type)) && sum(lg('invest').map(x => x.amount)) >= 50) add('info', 'Investment income is logged, but there\'s no T5 or T3', 'Payers send one for $50 or more of interest.', 'slips');
+    // limits
+    const secs = sections(d), row = (id, line) => { const sc = secs.find(x => x.id === id), r = sc && (sc.rows || []).find(x => x.line === line); return r ? num(r.amount) : 0; };
+    const rr = d.room || {}, used = row('deductions','20800'); if (rr.rrspLimit !== '' && rr.rrspLimit != null && used > num(rr.rrspLimit)) add(used > num(rr.rrspLimit) + 2000 ? 'bad' : 'warn', `RRSP is ${cad(used - num(rr.rrspLimit))} over the limit`, used > num(rr.rrspLimit) + 2000 ? 'CRA charges 1% a month on anything more than $2,000 over.' : 'Still inside the $2,000 buffer. Don\'t add more.', 'accounts');
+    const e = estimate(d, secs), med = e.inputs.credits.medical;
+    if (!e.empty && med && med < e.medThreshold.fed) add('info', `Medical costs are ${cad(e.medThreshold.fed - med)} short of counting`, `Only the part over ${cad(e.medThreshold.fed)} (3% of net income) lowers federal tax. Look for missed prescriptions, dental, glasses and premiums.`, 'receipts');
+    // self-employed
+    if (isSelf(d)){
+      const self = lg('self'), rev = sum(self.map(x => x.amount)), txt = self.map(x => x.client || '').join('|'), ride = /\buber\b(?! ?eats)|lyft|taxi|ride ?share/i.test(txt), reg = (d.gst || {}).registered;
+      if (!reg && ride) add('bad', 'Rideshare income without a GST/HST number', 'Rideshare drivers must register from the first fare.', 'income');
+      else if (!reg && rev > 30000) add('bad', `${cad(rev)} of business income without a GST/HST number`, 'Over $30,000 in four quarters means registering for GST/HST.', 'income');
+      if (reg && rev && !sum(self.map(x => x.gst))) add('warn', 'No GST/HST collected is entered', 'You\'re registered, so sales should show the GST/HST you charged.', 'income');
+      const veh = rs.filter(r => r.category === 'b_vehicle'); if (veh.length && !num((d.totalKm || {})[d.year])) add('warn', 'Vehicle costs with no kilometres', `${cad(sum(veh.map(r => r.amount)))} can't be split between business and personal until you enter the year's total km and a trip log.`, 'income');
+      const inv = (d.inventory || {})[d.year] || {}; if (rs.some(r => r.category === 'b_inventory') && !num(inv.close)) add('warn', 'Closing inventory isn\'t entered', 'Cost of goods sold is too high until you add the stock on hand at December 31.', 'income');
+      if (!self.length) add('warn', 'No business income entered', 'Add what you were paid, or import it from your bank or gig app.', 'income');
+    }
+    if (d.homeOffice && d.homeOffice.kind !== 'self' && num(d.homeOffice.area)) add('info', 'Home office needs a signed T2200', 'The employer has to fill it in and sign it before this can be claimed.', 'work', { firm:true });
+    if (rs.some(r => r.category === 'childcare')) add('info', 'Child care needs the provider\'s SIN or business number', 'It goes on Form T778.', 'receipts', { firm:true });
+    if ((d.household || {}).spouse && ((d.household || {}).spouseNet === '' || d.household.spouseNet == null)) add('info', 'Spouse\'s net income isn\'t entered', 'It decides who should claim medical and child care.', 'about');
+    (d.docs || []).filter(x => !x.done && F.DOC_SLIPS[x.key]).forEach(x => add(early ? 'info' : 'warn', `Still to come: ${x.label}`, early ? 'Most slips arrive by the end of February.' : 'You said you\'d have one this year.', 'slips', { doc:true }));
+    const ord = { bad:0, warn:1, info:2 }; let r = out.sort((a, b) => ord[a.level] - ord[b.level]); if (!(opt && opt.firm)) r = r.filter(x => !x.firm); return r;
+  }
+  // 0-100: how ready the file is
+  const score = list => Math.max(5, 100 - list.reduce((t, c) => t + (c.level === 'bad' ? 18 : c.level === 'warn' ? 8 : 0), 0));
+
+  /* ---- Package the client sends to a preparer: one tax year, nothing else ---- */
+  function pack(s, receipts, docs){
+    const y = s.profile.year, pick = (o, k) => o && o[k] != null ? { [k]: o[k] } : {};
+    return JSON.parse(JSON.stringify({ v:1, year:y, profile:{ name:s.profile.name, province:s.profile.province, selfEmployed:!!s.profile.selfEmployed, kinds:s.profile.kinds || {}, businessName:s.profile.businessName || '' },
+      household:s.household || {}, slips:(s.slips || []).filter(x => Number(x.year) === y), prior:{ slips:(s.slips || []).filter(x => Number(x.year) === y - 1).map(x => ({ type:x.type, issuer:x.issuer })) },
+      receipts:receipts.filter(r => String(r.date || '').startsWith(String(y))), income:(s.income || []).filter(x => x.year === y), mileage:(s.mileage || []).filter(x => x.year === y), contribs:((s.room || {}).contribs || []).filter(x => x.year === y),
+      totalKm:pick(s.totalKm, y), inventory:pick(s.inventory, y), gst:s.gst || {}, homeOffice:s.homeOffice || null, noa:s.noa && s.noa.forYear === y ? s.noa : null, room:{ rrspLimit:(s.room || {}).rrspLimit }, docs:docs || [] }));
+  }
+  // What changed between two versions of a package
+  function changes(a, b){
+    const out = [], cmp = (k, one, many, name) => { const A = Object.fromEntries((a[k] || []).map(x => [x.id, JSON.stringify(x)])), B = b[k] || []; const ids = new Set(B.map(x => x.id));
+      const n = B.filter(x => !(x.id in A)), c = B.filter(x => x.id in A && A[x.id] !== JSON.stringify(x)), g = (a[k] || []).filter(x => !ids.has(x.id));
+      const l = (arr, w) => arr.length && out.push(`${arr.length} ${arr.length > 1 ? many : one} ${w}: ${arr.slice(0, 3).map(name).join(', ')}${arr.length > 3 ? '…' : ''}`); l(n, 'added'); l(c, 'changed'); l(g, 'removed'); };
+    cmp('slips', 'slip', 'slips', nm); cmp('receipts', 'receipt', 'receipts', r => `${r.vendor || 'Receipt'} ${cad(num(r.amount))}`); cmp('income', 'income entry', 'income entries', x => `${x.client || 'Income'} ${cad(num(x.amount))}`);
+    return out;
+  }
+  window.TaxKeepCore = { num, sum, cad, sections, inputs, estimate, spouseClaims, checks, score, pack, changes, isSelf, slipsOf, recOf, incOf, catLabel, LABELS, slipName:nm };
+})();
+
+</script>
+<script>
+/* TaxKeep cloud backup (Supabase, Canada Central). Sign in with email + password.
+   One row per person in public.backups (records), photos in the private "vault" bucket under <user id>/.
+   Row Level Security means each person can only read and write their own data. */
+(function(){
+  const URL = window.TK_URL || 'https://lhaeinfxneaiuwdxkdry.supabase.co';
+  const KEY = 'sb_publishable_f65ewnWM9dqL0AbQQagUQQ_2y2kTqSj';
+  const META = 'taxkeep_cloud';
+  let client = null, session = null, listeners = [];
+
+  async function lib(){ if (!window.supabase && window.loadScript) await window.loadScript('supabase.js'); return window.supabase; }
+  async function sb(){
+    if (client) return client;
+    const S = await lib();
+    client = S.createClient(URL, KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'taxkeep_auth' } });
+    const { data } = await client.auth.getSession(); session = data.session;
+    client.auth.onAuthStateChange((_e, s) => { session = s; listeners.forEach(f => { try { f(s); } catch(e){} }); });
+    return client;
+  }
+  const meta = () => { try { const m = JSON.parse(localStorage.getItem(META) || '{}'); return session && m.uid === session.user.id ? m : { uid: session && session.user.id, files: {} }; } catch(e){ return { files: {} }; } };
+  const saveMeta = m => { try { localStorage.setItem(META, JSON.stringify(m)); } catch(e){} };
+  const friendly = e => {
+    const m = String((e && (e.message || e.error_description || e.msg)) || e || 'error');
+    if (/invalid login/i.test(m)) return 'Wrong email or password.';
+    if (/email not confirmed/i.test(m)) return 'Please confirm your email first. Check your inbox for the link from Supabase.';
+    if (/already registered|already been registered/i.test(m)) return 'That email already has an account. Try signing in.';
+    if (/password should be/i.test(m)) return 'Use a password with at least 8 characters.';
+    if (/rate limit|too many/i.test(m)) return 'Too many tries. Wait a few minutes and try again.';
+    if (/failed to fetch|network|load failed/i.test(m)) return 'No internet connection. Try again when you\'re online.';
+    if (/relation .* does not exist|backups/i.test(m) && /exist|schema/i.test(m)) return 'The cloud isn\'t set up yet (database setup step missing).';
+    if (/firms_owner_fkey|violates foreign key/i.test(m)) return 'This account owns a firm in TaxKeep Pro, so it can\'t be deleted here.';
+    return m;
+  };
+  function dataUrlToBlob(d){ const [h, b] = d.split(','); const type = (h.match(/data:([^;]+)/) || [])[1] || 'application/octet-stream';
+    if (h.includes(';base64')){ const bin = atob(b), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type }); }
+    return new Blob([decodeURIComponent(b)], { type }); }
+  const blobToDataUrl = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+
+  async function init(){ try { await sb(); } catch(e){} return session; }
+  function onChange(f){ listeners.push(f); }
+  const user = () => session && session.user ? { id: session.user.id, email: session.user.email } : null;
+
+  async function signUp(email, password){
+    const c = await sb(); const { data, error } = await c.auth.signUp({ email, password });
+    if (error) throw new Error(friendly(error));
+    return { needsConfirm: !data.session };
+  }
+  async function signIn(email, password){
+    const c = await sb(); const { error } = await c.auth.signInWithPassword({ email, password });
+    if (error) throw new Error(friendly(error));
+    return user();
+  }
+  async function resetPassword(email){ const c = await sb(); const { error } = await c.auth.resetPasswordForEmail(email); if (error) throw new Error(friendly(error)); }
+  async function signOut(){ const c = await sb(); await c.auth.signOut().catch(() => {}); session = null; }
+
+  // Upload records + any new or changed photos. fileIds: [{ id, size }] of files present on the phone.
+  async function backup({ state, receipts, getFile, fileIds, version, onProgress }){
+    const c = await sb(); if (!session) throw new Error('Sign in first.');
+    const uid = session.user.id, m = meta(); m.uid = uid; m.files = m.files || {};
+    const todo = fileIds.filter(f => !m.files[f.id] || m.files[f.id] !== f.size);
+    let done = 0;
+    for (const f of todo){
+      const file = await getFile(f.id).catch(() => null);
+      if (file && file.dataUrl){
+        const { error } = await c.storage.from('vault').upload(`${uid}/${f.id}`, dataUrlToBlob(file.dataUrl), { upsert: true, contentType: file.type || undefined });
+        if (error) throw new Error(friendly(error));
+        m.files[f.id] = f.size; saveMeta(m);
+      }
+      done++; onProgress && onProgress(done, todo.length);
+    }
+    // Remove photos that were deleted on the phone.
+    const keep = new Set(fileIds.map(f => f.id)), gone = Object.keys(m.files).filter(id => !keep.has(id));
+    if (gone.length){ await c.storage.from('vault').remove(gone.map(id => `${uid}/${id}`)).catch(() => {}); gone.forEach(id => delete m.files[id]); }
+    const files = {}; fileIds.forEach(f => { files[f.id] = f.size; });
+    const { error } = await c.from('backups').upsert({ user_id: uid, state, receipts, files, device: navigator.userAgent.slice(0, 120), app_version: version || '', updated_at: new Date().toISOString() });
+    if (error) throw new Error(friendly(error));
+    m.last = Date.now(); m.lastError = ''; saveMeta(m);
+    return { uploaded: todo.length, last: m.last };
+  }
+  async function info(){
+    const c = await sb(); if (!session) return null;
+    const { data, error } = await c.from('backups').select('updated_at, files, app_version').eq('user_id', session.user.id).maybeSingle();
+    if (error) throw new Error(friendly(error));
+    return data ? { at: Date.parse(data.updated_at), photos: Object.keys(data.files || {}).length } : null;
+  }
+  // Download the backup. putFile(id, file) saves photos on the phone.
+  async function restore({ putFile, onProgress }){
+    const c = await sb(); if (!session) throw new Error('Sign in first.');
+    const uid = session.user.id;
+    const { data, error } = await c.from('backups').select('*').eq('user_id', uid).maybeSingle();
+    if (error) throw new Error(friendly(error));
+    if (!data) throw new Error('No backup found for this account yet.');
+    const ids = Object.keys(data.files || {}); let done = 0, failed = 0; const m = { uid, files: {} };
+    for (const id of ids){
+      const { data: blob, error: e } = await c.storage.from('vault').download(`${uid}/${id}`);
+      if (e || !blob) failed++;
+      else { const dataUrl = await blobToDataUrl(blob); await putFile(id, { name: id, type: blob.type || 'image/jpeg', dataUrl }); m.files[id] = data.files[id]; }
+      done++; onProgress && onProgress(done, ids.length);
+    }
+    m.last = Date.parse(data.updated_at); saveMeta(m);
+    return { state: data.state, receipts: data.receipts || [], failed };
+  }
+  async function deleteAll(){
+    const c = await sb(); if (!session) throw new Error('Sign in first.');
+    const uid = session.user.id;
+    const own = await c.from('firms').select('id').eq('owner', uid); if (own.data && own.data.length) throw new Error('This account owns a firm in TaxKeep Pro, so it can\'t be deleted here.');
+    for (;;){ // remove every photo first (Storage won't let the database delete them)
+      const { data } = await c.storage.from('vault').list(uid, { limit: 100 });
+      if (!data || !data.length) break;
+      const { error } = await c.storage.from('vault').remove(data.map(o => `${uid}/${o.name}`)); if (error) throw new Error(friendly(error));
+    }
+    if (window.TaxKeepShare) for (const g of await TaxKeepShare.list().catch(() => [])) await TaxKeepShare.disconnect(g.id);
+    await c.from('backups').delete().eq('user_id', uid);
+    const { error } = await c.rpc('delete_my_account'); if (error) throw new Error(friendly(error));
+    await signOut(); try { localStorage.removeItem(META); } catch(e){}
+  }
+  const lastBackup = () => meta().last || 0;
+  const pending = fileIds => { const m = meta(); return fileIds.filter(f => !m.files || m.files[f.id] !== f.size).length; };
+
+  window.TaxKeepCloud = { init, onChange, user, signUp, signIn, signOut, resetPassword, backup, restore, info, deleteAll, lastBackup, pending, friendly, client: sb, toBlob: dataUrlToBlob, toDataUrl: blobToDataUrl };
+})();
+
+</script>
+<script>
+/* Sample firm for the demo: made-up people, built with a fixed seed so everyone sees the same thing. */
+(function(){
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, ri = (a, b) => Math.round(a + rnd() * (b - a)), pick = a => a[Math.floor(rnd() * a.length)], r2 = v => Math.round(v * 100) / 100;
+  const Y = 2026, id = p => p + Math.floor(rnd() * 1e9).toString(36);
+  const d = (m, dd) => `${Y}-${String(m).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+  const T4 = (issuer, inc, o) => ({ id:id('s'), year:Y, type:'T4', issuer, hasFile:true, boxes:{ 14:inc, 16:r2(Math.max(0, Math.min(inc, 74600) - 3500) * .0595), ...(inc > 74600 ? { '16A':r2((Math.min(inc, 85000) - 74600) * .04) } : {}), 18:r2(Math.min(inc, 68900) * .0163), 22:r2(inc * (.08 + Math.min(.19, inc / 520000))), ...(o || {}) } });
+  const S = (type, issuer, boxes, hasFile) => ({ id:id('s'), year:Y, type, issuer, boxes, hasFile:hasFile !== false });
+  const R = (category, vendor, amount, m, hasFile) => ({ id:id('r'), category, vendor, amount:r2(amount), date:d(m || ri(1, 12), ri(1, 28)), note:'', hasFile:hasFile !== false, fileType:'image/svg+xml' });
+  const I = (type, client, amount, m, gst) => ({ id:id('i'), year:Y, type, client, amount:r2(amount), date:d(m || ri(1, 12), ri(1, 28)), tax:0, gst:gst || 0 });
+  const meds = ['Shoppers Drug Mart','Rexall','Dr. Lee Dental','Vision Plus','Physio Central'], char = ['Winnipeg Harvest','Canadian Red Cross','Heart & Stroke','United Way'];
+  const base = (name, province, kinds, o) => ({ v:1, year:Y, profile:{ name, province, kinds, selfEmployed:!!(kinds.gig || kinds.business), businessName:'' }, household:{ spouse:!!kinds.spouse, spouseNet:'', medicalBy:'auto' }, slips:[], prior:{ slips:[] }, receipts:[], income:[], mileage:[], contribs:[], totalKm:{}, inventory:{}, gst:{}, homeOffice:null, noa:null, room:{}, docs:[], ...(o || {}) });
+  const med = n => Array.from({ length:n }, () => R('medical', pick(meds), ri(35, 620)));
+  const build = {
+    simple:(n, p, inc) => base(n, p, { job:true }, { slips:[T4(pick(['Manitoba Health','Red River Foods','City of Winnipeg','Polar Logistics','Boeing Winnipeg']), inc)], receipts:med(ri(0, 3)), contribs:[] }),
+    family:(n, p, inc) => base(n, p, { job:true, spouse:true, kids:true }, { household:{ spouse:true, spouseName:'Sam', spouseNet:String(ri(28, 60) * 1000), medicalBy:'auto' }, slips:[T4(pick(['Canad Inns','Great-West Life','Louis Riel School Division']), inc, { 44:ri(300, 900) }), S('RRSP','RBC', { amt:ri(20, 80) * 100 }), S('T5','TD Canada Trust', { 13:ri(60, 420) })], receipts:[...med(ri(4, 9)), ...Array.from({ length:10 }, (_, i) => R('childcare','Little Sprouts Daycare', 430, i + 1)), R('donations', pick(char), ri(50, 600))] }),
+    student:(n, p, inc) => base(n, p, { job:true, student:true }, { slips:[T4(pick(['Tim Hortons','Best Buy']), inc), S('T2202','University of Manitoba', { 26:ri(48, 92) * 100, 25:8, 24:0 })] }),
+    gig:(n, p) => { const x = base(n, p, { gig:true }, { gst:{ registered:rnd() > .5, freq:'annual' } }); for (let m = 1; m <= 12; m++) x.income.push(I('self', rnd() > .4 ? 'Uber' : 'DoorDash', ri(1500, 3600), m, 0)); x.income.forEach(i => { if (x.gst.registered) i.gst = r2(i.amount * .05); });
+      for (let m = 1; m <= 12; m++) x.receipts.push(R('b_vehicle', pick(['Petro-Canada','Esso','Co-op Gas']), ri(140, 330), m)); x.receipts.push(R('b_vehicle','MPI Autopac', 1480, 3), R('b_phone','Telus', 780, 6)); x.totalKm = { [Y]:38200 }; x.mileage = [{ id:id('m'), year:Y, date:d(12, 31), purpose:'Trip log total', km:27400 }]; return x; },
+    business:(n, p, bn) => { const x = base(n, p, { business:true, spouse:true }, { gst:{ registered:true, freq:'quarterly' }, household:{ spouse:true, spouseName:'Pat', spouseNet:'41000', medicalBy:'auto' } }); x.profile.businessName = bn; for (let m = 1; m <= 12; m++){ const a = ri(6200, 14800); x.income.push(I('self', pick(['Kildonan Homes','Assiniboine Condo Corp','Fort Garry Reno','Private client']), a, m, r2(a * .05))); }
+      [['b_supplies','Home Depot'],['b_supplies','Rona'],['b_office','Staples'],['b_phone','Rogers'],['b_ins','Wawanesa Insurance'],['b_fees','Prairie Law'],['b_adv','Facebook Ads'],['b_meals','Boston Pizza']].forEach(([c, v]) => { for (let i = 0; i < ri(2, 5); i++) x.receipts.push(R(c, v, ri(60, 940))); }); for (let m = 1; m <= 12; m++) x.receipts.push(R('b_vehicle','Petro-Canada', ri(180, 420), m)); x.receipts.push(...med(3)); x.homeOffice = { kind:'self', area:'140', total:'1400', months:'12', exp:{ rent:'0', elec:'1450', heat:'1180', insurance:'1620', proptax:'4100', mortgage:'9800' } }; return x; },
+    retired:(n, p) => base(n, p, { retired:true }, { slips:[S('T4AP','Service Canada', { 20:ri(90, 158) * 100, 22:900 }), S('T4AOAS','Service Canada', { 18:8800, 22:0 }), S('T4A','Civil Service Pension', { '016':ri(140, 320) * 100, '022':2600 }), S('T5','Cambrian Credit Union', { 13:ri(200, 1500), 25:ri(300, 2400), 24:0 })], receipts:[...med(ri(5, 11)), R('donations', pick(char), ri(100, 900))] }) };
+  const C = [ // name, type, arg, province, status, who, fee, paid, days since activity, twist
+    ['Priya Raman','business','Raman Renovations','MB','ready','you',420,0,0,'inv'], ['Marcus Bell','simple',64200,'MB','ready','you',0,0,1,'swap'], ['Amina Yusuf','family',71800,'MB','preparing','you',140,0,0,'update'], ['Dylan Kowalchuk','gig',0,'MB','ready','ana',0,0,2,'ride'],
+    ['Grace Okafor','simple',48900,'MB','review','ana',75,0,1], ['Tomas Lindgren','retired',0,'MB','approval','you',95,0,3,'approved'], ['Mei Chen','student',18400,'MB','filed','ana',50,1,6], ['Jordan Fontaine','family',92500,'SK','preparing','dev',140,0,1,'msg'],
+    ['Liam Petrov','simple',39700,'MB','waiting','you',0,0,19,'quiet'], ['Sofia Marchetti','business','Marchetti Hair Studio','MB','waiting','dev',0,0,16,'req'], ['Noah Friesen','student',12100,'MB','filed','you',50,1,9], ['Hana Suzuki','retired',0,'BC','review','dev',95,0,2],
+    ['Owen Clarke','gig',0,'ON','preparing','ana',180,0,1,'answered'], ['Fatima Noor','family',58300,'MB','ready','dev',0,0,0,'dup'], ['Ben Thiessen','simple',83100,'MB','filed','dev',75,0,5], ['Ruth Abrams','retired',0,'MB','filed','you',95,1,11],
+    ['Kwame Mensah','business','Mensah Courier','AB','approval','ana',380,0,4], ['Elena Popescu','simple',55600,'MB','invited','',0,0,8], ['Caleb Wiebe','family',101200,'MB','waiting','ana',0,0,6], ['Nadia Haddad','simple',44100,'MB','invited','',0,0,3],
+    ['Isaac Cardinal','gig',0,'MB','review','you',180,0,1], ['Chloe Martin','student',22300,'MB','ready','ana',0,0,1,'prior'], ['Victor Santos','simple',67800,'MB','filed','ana',75,1,13], ['Yara Haile','family',76400,'MB','preparing','you',140,0,2] ];
+  const DEMO_DOC = { T4:'Statement of Remuneration Paid', T5:'Statement of Investment Income', T2202:'Tuition and Enrolment Certificate' };
+  const x = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])), f2 = v => Number(v || 0).toLocaleString('en-CA', { minimumFractionDigits:2, maximumFractionDigits:2 });
+  function picture(pk, fid){
+    const sl = pk.slips.find(s => 'slip_' + s.id === fid); let svg;
+    if (sl){ const def = TaxKeepForms.SLIP_TYPES[sl.type] || TaxKeepForms.SLIP_TYPES.OTHER, bx = def.boxes.filter(b => (sl.boxes || {})[b[0]] != null);
+      svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 ${210 + Math.ceil(bx.length / 2) * 74}" font-family="Arial"><rect width="100%" height="100%" fill="#fff"/><text x="28" y="48" font-size="30" font-weight="700">${x(TaxKeepForms.short(sl.type))}</text><text x="612" y="44" font-size="20" text-anchor="end">Year ${Y}</text><text x="28" y="74" font-size="13" fill="#555">${x(DEMO_DOC[sl.type] || def.name)} · made-up sample, not a real slip</text><rect x="28" y="92" width="584" height="82" fill="none" stroke="#333"/><text x="38" y="112" font-size="11" fill="#555">Payer</text><text x="38" y="134" font-size="17">${x(sl.issuer)}</text><text x="38" y="160" font-size="15">${x(pk.profile.name)}</text>${bx.map((b, i) => { const X = 28 + (i % 2) * 297, Yy = 190 + Math.floor(i / 2) * 74; return `<rect x="${X}" y="${Yy}" width="287" height="62" fill="none" stroke="#333"/><text x="${X + 10}" y="${Yy + 18}" font-size="11" fill="#555">${x(b[1])}</text><rect x="${X + 8}" y="${Yy + 26}" width="42" height="26" fill="#eee" stroke="#333"/><text x="${X + 29}" y="${Yy + 45}" font-size="15" text-anchor="middle">${x(b[0])}</text><text x="${X + 276}" y="${Yy + 47}" font-size="20" text-anchor="end" font-weight="700">${b[3] === 'count' ? sl.boxes[b[0]] : f2(sl.boxes[b[0]])}</text>`; }).join('')}</svg>`; }
+    else { const r = pk.receipts.find(q => q.id === fid); if (!r) return null; const sub = r.amount / 1.05;
+      svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 460" font-family="Courier New,monospace"><rect width="100%" height="100%" fill="#fbfaf5"/><text x="190" y="56" font-size="22" font-weight="700" text-anchor="middle">${x(r.vendor)}</text><text x="190" y="82" font-size="13" text-anchor="middle">Winnipeg, MB</text><text x="190" y="102" font-size="11" text-anchor="middle" fill="#777">made-up sample</text><path d="M30 124H350M30 336H350" stroke="#888" stroke-dasharray="5 5"/><text x="30" y="156" font-size="15">${x(r.date)}</text><text x="30" y="200" font-size="15">${x(TaxKeepCore.catLabel(r.category)).slice(0, 24)}</text><text x="350" y="200" font-size="15" text-anchor="end">${f2(sub)}</text><text x="30" y="226" font-size="15">GST</text><text x="350" y="226" font-size="15" text-anchor="end">${f2(r.amount - sub)}</text><text x="30" y="372" font-size="22" font-weight="700">TOTAL</text><text x="350" y="372" font-size="22" font-weight="700" text-anchor="end">$${f2(r.amount)}</text><text x="190" y="420" font-size="13" text-anchor="middle">Thank you</text></svg>`; }
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  window.TKDemo = function(){
+    seed = 7; const now = Date.now(), ago = (days, h) => new Date(now - days * 864e5 - (h || 0) * 36e5).toISOString();
+    const firm = { id:'f1', name:'Prairie Tax Co. (sample)', code:'PRAIR7', team_code:'TEAM29XK4M', owner:'you', settings:{} };
+    const members = [{ user_id:'you', name:'You', role:'owner', email:'you@example.com' }, { user_id:'ana', name:'Ana Reyes', role:'preparer', email:'ana@example.com' }, { user_id:'dev', name:'Devon Park', role:'preparer', email:'devon@example.com' }];
+    const files = [], detail = {};
+    C.forEach(([name, type, arg, prov, status, who, fee, paid, days, tw], i) => {
+      const e = { id:'demo' + (i + 1), firm_id:'f1', client_id: status === 'invited' ? null : 'u' + i, invite: status === 'invited' ? 'DEMO' + (4200 + i * 7) + 'K' : null, client_name:name, client_email:name.toLowerCase().replace(/\s+/g, '.') + '@example.com', phone:`204-555-0${100 + i * 3}`, year:Y, status, assigned_to:who || null, fee, paid:!!paid, tags: type === 'business' ? ['GST/HST'] : type === 'student' ? ['Student'] : [], due:null, self_employed:['gig','business'].includes(type), notes:'', work:{}, last_package:null, last_activity:ago(days, i % 7), created_at:ago(40 + i) };
+      const D = detail[e.id] = { packages:[], requests:[], messages:[], deliveries:[], activity:[] };
+      const act = (w, what, dd) => D.activity.unshift({ who:w, what, at:ago(dd) });
+      if (status !== 'invited'){ act(name, 'connected', days + 20); }
+      if (!['invited','waiting'].includes(status)){
+        const pk = type === 'gig' || type === 'retired' ? build[type](name, prov) : build[type](name, prov, arg); e.last_package = ago(days, 2);
+        if (tw === 'swap'){ const s = pk.slips[0]; s.boxes['22'] = r2(s.boxes['14'] * .58); s.boxes['18'] = 2104.11; }
+        if (tw === 'dup') pk.slips.push({ ...pk.slips[0], id:id('s') });
+        if (tw === 'inv'){ pk.totalKm = {}; pk.receipts.push({ ...pk.receipts[2], id:id('r') }); }
+        if (tw === 'ride'){ pk.gst.registered = false; pk.income.forEach(q => { q.gst = 0; }); }
+        if (tw === 'prior') pk.prior.slips = [{ type:'T5', issuer:'Questrade' }, { type:'T4', issuer:'Superstore' }];
+        const pks = [{ version:1, data:pk, sent_at:ago(days + 9) }]; act(name, 'sent the tax package', days + 9);
+        if (tw === 'update'){ const q = JSON.parse(JSON.stringify(pk)); q.slips.push(T4('Superstore', 6400)); q.slips[1].boxes.amt += 1500; q.receipts.push(R('medical','Rexall', 88.4, 11)); pks.unshift({ version:2, data:q, sent_at:e.last_package }); act(name, 'sent an updated package', days); }
+        D.packages = pks; if (status !== 'ready') act(who === 'ana' ? 'Ana Reyes' : who === 'dev' ? 'Devon Park' : 'You', 'opened the file', days + 1);
+      }
+      if (tw === 'msg') D.messages.push({ id:'m1', side:'firm', sender_name:'Devon Park', body:'Hi Jordan, got your package. Starting on it this week.', created_at:ago(2), read_at:ago(2) }, { id:'m2', side:'client', sender_name:name, body:'Thanks! I moved from Regina to Saskatoon in May for work. Does that matter?', created_at:ago(1), read_at:null });
+      if (tw === 'req') D.requests.push({ id:'q1', label:'T2125 income records', detail:'Your booking app\'s yearly sales report is perfect.', status:'open', answer:'', files:[], created_at:ago(16) }, { id:'q2', label:'GST/HST number', detail:'', status:'open', answer:'', files:[], created_at:ago(16) });
+      if (tw === 'answered') D.requests.push({ id:'q3', label:'Total kilometres driven in 2026', detail:'Odometer on Dec 31 minus Jan 1.', status:'answered', answer:'41,300 total. About 29,000 was deliveries.', files:[], created_at:ago(4), answered_at:ago(1) });
+      if (status === 'approval' || status === 'filed') D.deliveries.push({ id:'d' + i, name:`${name} 2026 return.pdf`, path:'demo', note:'', created_at:ago(days + 1), approved_at: tw === 'approved' || status === 'filed' ? ago(days) : null, approved_name: tw === 'approved' || status === 'filed' ? name : null });
+      if (status === 'filed'){ e.work = { finish:{ id:true, t183:true, efile:'SAMPLE' + (8100 + i) }, filed_at:ago(days) }; act('You', 'marked the return as filed', days); }
+      files.push(e);
+    });
+    return { firm, members, me:'you', files, detail, picture };
+  };
+})();
+
+</script>
+<script>
+/* TaxKeep Pro data layer. Two back ends with the same functions: the real one (Supabase, rules in supabase/pro.sql) and the sample firm, which never leaves the browser. */
+(function(){
+  const sb = () => TaxKeepCloud.client();
+  const bad = e => { const m = String((e && e.message) || e); return new Error(/schema cache|does not exist|could not find the/i.test(m) ? 'TaxKeep Pro\'s database step hasn\'t been run yet.' : TaxKeepCloud.friendly(e)); };
+  const ok = r => { if (r.error) throw bad(r.error); return r.data; };
+  async function all(q){ const out = []; for (let i = 0; ; i += 1000){ const d = ok(await q().range(i, i + 999)); out.push(...d); if (d.length < 1000) return out; } }
+  const live = {
+    kind:'live', uid:null,
+    async start(){ await TaxKeepCloud.init(); const u = TaxKeepCloud.user(); this.uid = u && u.id; return u; },
+    signIn: (e, p) => TaxKeepCloud.signIn(e, p), signUp: (e, p) => TaxKeepCloud.signUp(e, p), signOut: () => TaxKeepCloud.signOut(), reset: e => TaxKeepCloud.resetPassword(e),
+    createFirm: async (n, me) => ok(await (await sb()).rpc('create_firm', { firm_name:n, my_name:me })), joinFirm: async (t, me) => ok(await (await sb()).rpc('join_firm', { team:t, my_name:me })),
+    async load(){
+      const c = await sb(); this.uid = TaxKeepCloud.user().id; const firms = ok(await c.from('firms').select('*')); if (!firms.length) return null; const firm = firms[0];
+      const [members, files, um, rq, dl] = await Promise.all([ c.from('firm_members').select('*').eq('firm_id', firm.id).order('joined_at').then(ok), all(() => c.from('engagements').select('*').eq('firm_id', firm.id).order('id')),
+        all(() => c.from('messages').select('engagement_id').eq('side', 'client').is('read_at', null).order('id')), all(() => c.from('requests').select('engagement_id,status').in('status', ['open','answered']).order('id')), all(() => c.from('deliveries').select('engagement_id,approved_at').order('id')) ]);
+      const by = (a, f) => a.reduce((m, x) => { if (!f || f(x)) m[x.engagement_id] = (m[x.engagement_id] || 0) + 1; return m; }, {});
+      const U = by(um), O = by(rq, x => x.status === 'open'), A = by(rq, x => x.status === 'answered'), P = by(dl, x => !x.approved_at), K = by(dl, x => x.approved_at);
+      files.forEach(f => Object.assign(f, { fee:+f.fee, unread:U[f.id] || 0, open:O[f.id] || 0, answered:A[f.id] || 0, waitApprove:P[f.id] || 0, approved:K[f.id] || 0 }));
+      return { firm, members, files, me:this.uid };
+    },
+    async pkg(id, n){ return ok(await (await sb()).from('packages').select('version,data,files,sent_at').eq('engagement_id', id).order('version', { ascending:false }).limit(n || 2)); },
+    async open(id){ const c = await sb(), q = (t, asc) => c.from(t).select('*').eq('engagement_id', id).order(t === 'activity' ? 'at' : 'created_at', { ascending:asc }).limit(300).then(ok);
+      const [packages, requests, messages, deliveries, activity] = await Promise.all([this.pkg(id, 2), q('requests', true), q('messages', true), q('deliveries', false), q('activity', false)]); c.rpc('log_view', { e:id }).then(() => {}); return { packages, requests, messages, deliveries, activity }; },
+    async update(id, p){ const r = ok(await (await sb()).from('engagements').update(p).eq('id', id).select('id')); if (!r.length) throw new Error('That change wasn\'t allowed.'); },
+    async work(id, p){ const c = await sb(), cur = ok(await c.from('engagements').select('work').eq('id', id).single()).work || {}; for (const k in p) cur[k] = p[k] && typeof p[k] === 'object' && !Array.isArray(p[k]) ? { ...(cur[k] || {}), ...p[k] } : p[k]; await this.update(id, { work:cur }); return cur; },
+    async add(rows){ return ok(await (await sb()).from('engagements').insert(rows).select('*')); },
+    async remove(id){ const s = (await sb()).storage.from('shared'); for (const d of ['client','firm']) for (;;){ const l = ok(await s.list(`${id}/${d}`, { limit:100 })); if (!l.length) break; const g = ok(await s.remove(l.map(o => `${id}/${d}/${o.name}`))); if (!g.length) break; }
+      const r = ok(await (await sb()).from('engagements').delete().eq('id', id).select('id')); if (!r.length) throw new Error('Only the firm owner can delete a client.'); },
+    invite: async id => ok(await (await sb()).rpc('make_invite', { e:id })),
+    request: async (id, label, detail) => ok(await (await sb()).from('requests').insert({ engagement_id:id, label, detail:detail || '' })),
+    reqStatus: async (rid, status) => ok(await (await sb()).from('requests').update({ status }).eq('id', rid)), reqDelete: async rid => ok(await (await sb()).from('requests').delete().eq('id', rid)),
+    say: async (id, body, name) => ok(await (await sb()).from('messages').insert({ engagement_id:id, side:'firm', body, sender_name:name })),
+    async deliver(id, file, note){ const safe = file.name.replace(/[^\w.\- ]+/g, '_').slice(-80), path = `${id}/firm/${Date.now().toString(36)}_${safe}`, c = await sb(); ok(await c.storage.from('shared').upload(path, file, { contentType:file.type || 'application/pdf' })); ok(await c.from('deliveries').insert({ engagement_id:id, name:file.name.slice(0, 120), path, note:note || '' })); },
+    async undeliver(x){ const c = await sb(); ok(await c.from('deliveries').delete().eq('id', x.id)); await c.storage.from('shared').remove([x.path]); },
+    async fileUrl(id, fid){ const b = ok(await (await sb()).storage.from('shared').download(`${id}/client/${fid}`)); return { url:URL.createObjectURL(b), type:b.type }; },
+    async pathUrl(p){ const b = ok(await (await sb()).storage.from('shared').download(p)); return { url:URL.createObjectURL(b), type:b.type, blob:b }; },
+    firmSave: async (id, p) => ok(await (await sb()).from('firms').update(p).eq('id', id)), newTeam: async () => ok(await (await sb()).rpc('new_team_code')),
+    kick: async (f, u) => ok(await (await sb()).from('firm_members').delete().eq('firm_id', f).eq('user_id', u)),
+  };
+  let D = null; const now = () => new Date().toISOString(), cp = o => JSON.parse(JSON.stringify(o)), F = id => D.files.find(f => f.id === id), act = (id, w, what) => { D.detail[id].activity.unshift({ who:w, what, at:now() }); F(id).last_activity = now(); };
+  const demo = {
+    kind:'demo', uid:'you', async start(){ D = TKDemo(); return { id:'you', email:'you@example.com' }; }, signOut: async () => {},
+    async load(){ D.files.forEach(f => { const d = D.detail[f.id]; Object.assign(f, { unread:d.messages.filter(m => m.side === 'client' && !m.read_at).length, open:d.requests.filter(r => r.status === 'open').length, answered:d.requests.filter(r => r.status === 'answered').length, waitApprove:d.deliveries.filter(x => !x.approved_at).length, approved:d.deliveries.filter(x => x.approved_at).length }); }); return cp({ firm:D.firm, members:D.members, files:D.files, me:'you' }); },
+    async pkg(id, n){ return cp(D.detail[id].packages.slice(0, n || 2)); },
+    async open(id){ D.detail[id].messages.forEach(m => { if (m.side === 'client') m.read_at = m.read_at || now(); }); return cp(D.detail[id]); },
+    async update(id, p){ Object.assign(F(id), p); }, async work(id, p){ const w = F(id).work; for (const k in p) w[k] = p[k] && typeof p[k] === 'object' && !Array.isArray(p[k]) ? { ...(w[k] || {}), ...p[k] } : p[k]; return cp(w); },
+    async add(rows){ return [].concat(rows).map(r => { const f = { client_email:'', phone:'', assigned_to:null, fee:0, paid:false, tags:[], due:null, self_employed:false, notes:'', work:{}, client_id:null, invite:null, last_package:null, status:'invited', created_at:now(), last_activity:now(), ...r, id:'demo' + (D.files.length + 1) + Math.random().toString(36).slice(2, 5) }; D.files.push(f); D.detail[f.id] = { packages:[], requests:[], messages:[], deliveries:[], activity:[] }; return cp(f); }); },
+    async remove(id){ D.files = D.files.filter(f => f.id !== id); }, async invite(id){ const f = F(id); f.invite = f.invite || 'DEMO' + Math.floor(1000 + Math.random() * 9000) + 'X'; return f.invite; },
+    async request(id, label, detail){ D.detail[id].requests.push({ id:'q' + Math.random().toString(36).slice(2), label, detail:detail || '', status:'open', answer:'', files:[], created_at:now() }); act(id, 'You', 'asked for: ' + label); },
+    async reqStatus(rid, s){ Object.values(D.detail).forEach(d => d.requests.forEach(r => { if (r.id === rid) r.status = s; })); }, async reqDelete(rid){ Object.values(D.detail).forEach(d => { d.requests = d.requests.filter(r => r.id !== rid); }); },
+    async say(id, body, name){ D.detail[id].messages.push({ id:'m' + Math.random(), side:'firm', sender_name:name, body, created_at:now(), read_at:null }); F(id).last_activity = now(); },
+    async deliver(id, file, note){ D.detail[id].deliveries.unshift({ id:'d' + Math.random(), name:file.name, path:URL.createObjectURL(file), note:note || '', created_at:now(), approved_at:null }); act(id, 'You', 'sent the finished return'); }, async undeliver(x){ Object.values(D.detail).forEach(d => { d.deliveries = d.deliveries.filter(y => y.id !== x.id); }); },
+    async fileUrl(id, fid){ for (const p of D.detail[id].packages){ const u = D && window.TKDemo && D.picture(p.data, fid); if (u) return { url:u, type:'image/svg+xml' }; } throw new Error('No picture'); },
+    async pathUrl(p){ if (p === 'demo') throw new Error('The sample returns don\'t have a real PDF.'); return { url:p, type:'application/pdf' }; },
+    async firmSave(id, p){ Object.assign(D.firm, p); }, async newTeam(){ return D.firm.team_code = 'TEAM' + Math.random().toString(36).slice(2, 8).toUpperCase(); }, async kick(f, u){ D.members = D.members.filter(m => m.user_id !== u); D.files.forEach(x => { if (x.assigned_to === u) x.assigned_to = null; }); },
+  };
+  window.TKData = { live, demo };
+})();
+
+</script>
+<script>
+/* TaxKeep Pro: the preparer and firm dashboard. */
+{
+const C = TaxKeepCore, F = TaxKeepForms, num = C.num, sum = C.sum, cad = C.cad;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const m2 = v => new Intl.NumberFormat('en-CA', { style:'currency', currency:'CAD' }).format(v || 0);
+const STAGES = [['invited','Invited'],['waiting','Waiting on client'],['ready','Ready to start'],['preparing','Preparing'],['review','Review'],['approval','Client approval'],['filed','Filed']], SL = Object.fromEntries(STAGES);
+const TEMPLATES = [['T4 slip','The one from each employer.'],['T2202 tuition slip','Download it from your school\'s student portal.'],['RRSP contribution receipts','Include the first 60 days of the new year.'],['Medical and dental receipts','A yearly printout from your pharmacy or dentist works.'],['Childcare receipts','With the provider\'s name and SIN or business number.'],['Notice of Assessment','Last year\'s, from CRA My Account.'],['T2200 signed by your employer','Needed to claim home office or work costs.'],['Mileage log and total km','Business trips, plus the odometer for the whole year.'],['Business income records','Your sales report or bank statements.'],['GST/HST number and filing period',''],['Signed T183 form','Signed T183s let us file your return online.']];
+const PRICES = { base:65, slip:5, family:25, rental:60, gig:90, business:250, gst:75, home:25 };
+const PL = { base:'Simple return', slip:'Each slip after the third', family:'Child care or moving claim', rental:'Rental income', gig:'Gig work (T2125)', business:'Business (T2125)', gst:'GST/HST return', home:'Home office' };
+const I = { today:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', clients:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.6-4 3-6 6-6s5.400 2 6 6M16 5a3.300 3.300 0 0 1 0 6.400M18 14.500c1.800.8 2.800 2.700 3 5.500"/>', season:'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>', settings:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>' };
+const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
+const LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#34d399"/><path d="M12 8h16v24l-4-2.600-4 2.600-4-2.600-4 2.600z" fill="#fff"/><path d="M15.500 18.500l3.200 3.200 6-6.400" fill="none" stroke="#047857" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+let D = TKData.live, S = null, O = null, view = 'today', cid = '', ctab = 'summary', year = 0, mode = 'list', q = '', fst = '', fwho = '', fkind = '', sort = 'need', sel = new Set(), doc = '', zoom = 1, entry = 'lines', timer = 0;
+const pref = (k, v) => { try { if (v === undefined) return localStorage.getItem('tkpro_' + k); localStorage.setItem('tkpro_' + k, v); } catch(e){ return null; } };
+let tt; const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 3400); };
+const run = async (f, done) => { try { const r = await f(); if (done) toast(done); return r === undefined ? true : r; } catch(e){ toast(e.message || 'Something went wrong'); return null; } };
+const day = t => new Date(t).toLocaleDateString('en-CA', { month:'short', day:'numeric' }), days = t => Math.floor((Date.now() - new Date(t)) / 864e5), ago = t => { const d = days(t); return d < 1 ? 'today' : d === 1 ? 'yesterday' : d < 30 ? d + ' days ago' : day(t); };
+const ini = n => String(n).split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase(), who = id => (S.members.find(m => m.user_id === id) || {}).name || '';
+const me = () => S.members.find(m => m.user_id === S.me) || { name:'' }, owner = () => S.firm.owner === S.me, prices = () => ({ ...PRICES, ...((S.firm.settings || {}).prices || {}) });
+const due = f => f.due ? new Date(f.due + 'T00:00') : new Date(f.year + 1, f.self_employed ? 5 : 3, f.self_employed ? 15 : 30), left = d => Math.ceil((d - new Date().setHours(0, 0, 0, 0)) / 864e5);
+const files = () => S.files.filter(f => f.year === year), file = id => S.files.find(f => f.id === id);
+async function copy(t, msg){ try { await navigator.clipboard.writeText(t); } catch(e){ const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); try { document.execCommand('copy'); } catch(x){} a.remove(); } if (msg !== '') toast(msg || 'Copied'); }
+async function save(name, blob){
+  if (window.claude && claude.use && window.TK_ARTIFACT){ try { const d = await claude.use('downloads'); await d.save({ filename:name, data:blob }); } catch(e){ if (e && e.code !== 'declined') toast('Saving files isn\'t available in this preview.'); } return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2e4);
+}
+const script = u => new Promise((r, j) => { const s = document.createElement('script'); s.src = u; s.onload = r; s.onerror = () => j(new Error('The PDF tool didn\'t load. Check your connection.')); document.head.append(s); });
+const pdfLib = async () => { if (!window.jspdf) await script('https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js'); if (!jspdf.jsPDF.API.autoTable) await script('https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.8/dist/jspdf.plugin.autotable.min.js'); };
+const dlg = h => { const d = $('#dlg'); d.innerHTML = h; if (!d.open) d.showModal(); }, shut = () => $('#dlg').close();
+function ask(title, body, label, fn, danger){ dlg(`<h2>${esc(title)}</h2><p class="mute" style="margin:10px 0 18px">${esc(body)}</p><div class="row" style="justify-content:flex-end"><button class="b" data-a="shut">Cancel</button><button class="b p" id="yes" ${danger ? 'style="background:var(--bad);border-color:var(--bad)"' : ''}>${esc(label)}</button></div>`); $('#yes').onclick = () => { shut(); fn(); }; }
+
+/* ---- a quick summary of each package, kept on the client so lists are instant ---- */
+function summarize(pk, at){ const d = pk.data, ch = C.checks(d, { firm:true }), e = C.estimate(d); return { at, bad:ch.filter(c => c.level === 'bad').length, warn:ch.filter(c => c.level === 'warn').length, score:C.score(ch), result:e.empty ? null : e.result, income:e.income, fee:quote(d).total, kind:kindOf(d) }; }
+const kindOf = d => { const k = d.profile.kinds || {}; return k.business ? 'Business' : k.gig ? 'Gig' : k.retired ? 'Retired' : k.student ? 'Student' : k.kids ? 'Family' : 'Employee'; };
+function quote(d){ const P = prices(), L = [['base', 1]], k = d.profile.kinds || {}, n = C.slipsOf(d).length, rs = C.recOf(d), has = c => rs.some(r => r.category === c);
+  if (n > 3) L.push(['slip', n - 3]); if (has('childcare') || has('moving')) L.push(['family', 1]); if (C.incOf(d).some(x => x.type === 'rental')) L.push(['rental', 1]); if (k.business) L.push(['business', 1]); else if (k.gig) L.push(['gig', 1]); if ((d.gst || {}).registered && C.isSelf(d)) L.push(['gst', 1]); if (d.homeOffice) L.push(['home', 1]);
+  const lines = L.map(([c, q]) => ({ label:PL[c] + (q > 1 ? ` × ${q}` : ''), amount:num(P[c]) * q })); return { lines, total:sum(lines.map(l => l.amount)) }; }
+let busySum = false;
+async function summaries(){ if (busySum) return; busySum = true; const B = D; try { for (const f of S.files.filter(f => f.last_package && ((f.work || {}).sum || {}).at !== f.last_package)){ const p = await B.pkg(f.id, 1).catch(() => null); if (D !== B) break; if (p && p[0]){ let s; try { s = summarize(p[0], f.last_package); } catch(e){ continue; } const w = await B.work(f.id, { sum:s }).catch(() => null); if (D !== B) break; const g = file(f.id); if (g) g.work = w || { ...g.work, sum:s }; } } } finally { busySum = false; } if (S && D === B && view !== 'client' && !typing()) draw(); }
+const typing = () => { const a = document.activeElement; return $('#dlg').open || (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)); };
+
+/* ---- why a client needs attention ---- */
+function need(f){
+  const s = (f.work || {}).sum || {}, dl = left(due(f));
+  if (f.status === 'filed') return f.unread ? { p:1, t:'New message', go:'messages' } : null;
+  if (!f.client_id && f.status !== 'invited' && D.kind === 'live' && f.last_package) return { p:3, t:'Client disconnected', go:'summary' };
+  if (f.unread) return { p:0, t:f.unread > 1 ? f.unread + ' new messages' : 'New message', go:'messages' };
+  if (f.answered) return { p:1, t:'Answered your request', go:'requests' };
+  if (f.status === 'approval' && f.approved && !f.waitApprove) return { p:1, t:'Client approved: file it', go:'finish' };
+  if (dl < 0) return { p:0, t:`${-dl} days past the deadline`, go:'summary', bad:1 };
+  if (f.status === 'ready') return { p:2, t:s.bad ? `New package, ${s.bad} problem${s.bad > 1 ? 's' : ''} found` : 'New package to start', go:'summary', bad:s.bad };
+  if (f.status === 'preparing' && f.last_package && (f.work || {}).seen && f.work.seen !== f.last_package) return { p:1, t:'Package changed since you opened it', go:'summary' };
+  if (f.status === 'review') return { p:3, t:'Ready for review', go:'entry' };
+  if (f.status === 'waiting' && days(f.last_activity) >= 14) return { p:4, t:`Quiet for ${days(f.last_activity)} days`, go:'messages', nudge:1 };
+  return null;
+}
+const chip = f => `<span class="tag ${f.status === 'filed' ? 'ok' : ''}">${SL[f.status]}</span>`;
+const readiness = f => { const s = (f.work || {}).sum; return !s ? '<span class="mute">–</span>' : s.bad ? `<span class="tag bad">${s.bad} to fix</span>` : s.warn ? `<span class="tag warn">${s.warn} to check</span>` : '<span class="tag ok">Clean</span>'; };
+
+/* ---- screens ---- */
+function shell(){
+  const nav = [['today','Today'],['clients','Clients'],['season','Season'],['settings','Settings']], yrs = [...new Set(S.files.map(f => f.year).concat(year, defYear()))].sort((a, b) => b - a);
+  $('#root').innerHTML = `${D.kind === 'demo' ? '<div id="note"><span>Sample firm. Every client here is made up, and changes stay in this window.</span><button data-a="leave">Use my firm</button></div>' : ''}
+  <div id="app"><nav id="side" aria-label="Main"><div class="logo">${LOGO}TaxKeep Pro</div>${nav.map(([k, l]) => `<a href="#${k}" class="${view === k || (view === 'client' && k === 'clients') ? 'on' : ''}">${ic(k)}${l}</a>`).join('')}<div class="foot"><b>${esc(S.firm.name)}</b><br>${esc(me().name)}</div></nav>
+  <div><div id="top"><div class="find"><input class="f" id="find" type="search" placeholder="Find a client (press /)" autocomplete="off" aria-label="Find a client"><div id="hits" hidden></div></div><select class="f" id="yr" aria-label="Tax year" style="width:auto">${yrs.map(y => `<option ${y === year ? 'selected' : ''}>${y}</option>`).join('')}</select></div><main id="view"></main></div></div>`;
+}
+function draw(keep){ const y = scrollY; $$('#side a').forEach(a => a.classList.toggle('on', a.hash === '#' + view || (view === 'client' && a.hash === '#clients'))); const v = $('#view'); if (!v) return; v.innerHTML = (view === 'client' ? vClient : view === 'clients' ? vClients : view === 'season' ? vSeason : view === 'settings' ? vSettings : vToday)(); after(); scrollTo(0, keep === false ? 0 : y); }
+function after(){ if (view === 'clients') rows(); if (view === 'client' && ctab === 'documents') showDoc(); const ts = $('.tabs'), tb = $('.tabs .on'); if (ts && tb) ts.scrollLeft = tb.offsetLeft - ts.offsetLeft - 40; const ms = $('.msgs'); if (ms) ms.scrollTop = 1e9; }
+function vToday(){
+  const fs = files(), dl = new Date(year + 1, 3, 30), n = left(dl), col = [['invited','waiting'],['ready'],['preparing'],['review'],['approval'],['filed']], lab = ['Waiting on client','Ready to start','Preparing','Review','Client approval','Filed'];
+  const needs = fs.map(f => [f, need(f)]).filter(x => x[1]).sort((a, b) => a[1].p - b[1].p || left(due(a[0])) - left(due(b[0]))), filed = fs.filter(f => f.status === 'filed').length;
+  if (!S.files.length) return `<div class="hero"><h1>Welcome to ${esc(S.firm.name)}</h1><p class="mute" style="margin:10px 0 18px;max-width:60ch">Clients connect from the TaxKeep app with your code. Their package then shows up here, sorted and checked.</p><div class="code">${esc(S.firm.code)}</div><div class="row" style="margin-top:18px"><button class="b p" data-a="copyInvite">Copy an invite to send</button><button class="b" style="color:var(--ink)" data-a="add">Add a client yourself</button></div></div>`;
+  return `<section class="hero"><div class="row sp"><div><h1>${needs.length ? `${needs.length} client${needs.length > 1 ? 's need' : ' needs'} you` : 'Nothing is waiting on you'}</h1><p class="mute" style="margin-top:6px">${n >= 0 ? `${n} days until April 30` : 'The April 30 deadline has passed'}, ${filed} of ${fs.length} returns filed</p></div><button class="b p" data-a="add">Add a client</button></div>
+  <div class="flow">${col.map((c, i) => { const l = fs.filter(f => c.includes(f.status)); return `<button data-stage="${c[c.length - 1]}"><b class="num">${l.length}</b><span>${lab[i]}</span><div class="dots" aria-hidden="true">${l.slice(0, 40).map(f => `<i class="${need(f) ? 'h' : ''}" title="${esc(f.client_name)}"></i>`).join('')}</div></button>`; }).join('')}</div><div class="key"><span><i></i>One client</span><span><i class="h"></i>Needs you</span></div></section>
+  <div class="two"><section><h2 style="margin-bottom:10px">Do next</h2><div class="list">${needs.length ? needs.slice(0, 12).map(([f, w]) => `<button class="li" data-c="${f.id}" data-t="${w.go}"><span class="av">${esc(ini(f.client_name))}</span><span class="grow"><b class="cut" style="display:block">${esc(f.client_name)}</b><span class="sm ${w.bad ? '' : 'mute'}" ${w.bad ? 'style="color:var(--bad)"' : ''}>${esc(w.t)}</span></span><span class="sm mute hm">${esc(who(f.assigned_to) || 'Unassigned')}</span><span class="sm mute nw">due ${day(due(f))}</span></button>`).join('') : '<p class="mute" style="padding:18px 0">New packages, messages and approvals land here.</p>'}</div></section>
+  <section><h2 style="margin-bottom:12px">Who has what</h2>${load(fs)}<h2 style="margin:26px 0 6px">Fees</h2>${fees(fs)}</section></div>`;
+}
+function load(fs){ const open = fs.filter(f => f.status !== 'filed'), L = S.members.map(m => [m.name || m.email, open.filter(f => f.assigned_to === m.user_id).length]).concat([['Unassigned', open.filter(f => !f.assigned_to).length]]).filter(x => x[1] || x[0] !== 'Unassigned'), mx = Math.max(1, ...L.map(x => x[1])); return L.map(([n, c]) => `<div style="margin-bottom:12px"><div class="row sp sm"><span>${esc(n)}</span><b class="num">${c} open</b></div><div class="bar"><i style="width:${c / mx * 100}%"></i></div></div>`).join(''); }
+function fees(fs){ const t = sum(fs.map(f => f.fee)), p = sum(fs.filter(f => f.paid).map(f => f.fee)); return `<p><b class="num" style="font-size:24px">${cad(p)}</b> <span class="mute">collected of ${cad(t)} billed</span></p><div class="bar" style="margin-top:8px"><i style="width:${t ? p / t * 100 : 0}%"></i></div>`; }
+function picked(){
+  let l = files(); const t = q.toLowerCase(); if (t) l = l.filter(f => (f.client_name + ' ' + f.client_email + ' ' + f.phone + ' ' + (f.tags || []).join(' ')).toLowerCase().includes(t));
+  if (fst) l = l.filter(f => fst === 'need' ? need(f) : fst === 'unpaid' ? f.fee && !f.paid : fst === 'waiting' ? ['invited','waiting'].includes(f.status) : f.status === fst); if (fwho) l = l.filter(f => fwho === '-' ? !f.assigned_to : f.assigned_to === fwho); if (fkind) l = l.filter(f => ((f.work || {}).sum || {}).kind === fkind);
+  const st = f => STAGES.findIndex(s => s[0] === f.status), by = { need:(a, b) => (need(a) ? need(a).p : 9) - (need(b) ? need(b).p : 9) || st(a) - st(b), name:(a, b) => a.client_name.localeCompare(b.client_name), stage:(a, b) => st(a) - st(b), due:(a, b) => due(a) - due(b), recent:(a, b) => b.last_activity.localeCompare(a.last_activity), fee:(a, b) => b.fee - a.fee }; return l.sort(by[sort]);
+}
+function vClients(){ const o = (v, l, c) => `<option value="${v}" ${c === v ? 'selected' : ''}>${esc(l)}</option>`;
+  return `<div class="row sp"><h1>Clients</h1><div class="row"><button class="b" data-a="more">Import or export</button><button class="b p" data-a="add">Add a client</button></div></div>
+  <div class="tools"><div class="seg" role="group" aria-label="Layout"><button data-mode="list" class="${mode === 'list' ? 'on' : ''}">List</button><button data-mode="board" class="${mode === 'board' ? 'on' : ''}">Board</button></div><input class="f grow" id="q" type="search" value="${esc(q)}" placeholder="Filter by name, email or tag" aria-label="Filter" style="max-width:280px">
+  <select class="f" id="fst" aria-label="Stage">${o('', 'Every stage', fst)}${o('need', 'Needs you', fst)}${STAGES.slice(1).map(s => o(s[0], s[1], fst)).join('')}${o('unpaid', 'Fee unpaid', fst)}</select><select class="f" id="fwho" aria-label="Preparer">${o('', 'Everyone', fwho)}${S.members.map(m => o(m.user_id, m.name || m.email, fwho)).join('')}${o('-', 'Unassigned', fwho)}</select><select class="f" id="fkind" aria-label="Type">${o('', 'Every type', fkind)}${['Employee','Family','Student','Retired','Gig','Business'].map(k => o(k, k, fkind)).join('')}</select>
+  <select class="f" id="sort" aria-label="Sort">${[['need','Needs you first'],['name','Name'],['stage','Stage'],['due','Due date'],['recent','Latest activity'],['fee','Fee']].map(s => o(s[0], s[1], sort)).join('')}</select></div><div id="rows"></div>`; }
+function rows(){ const l = picked(), el = $('#rows'); if (!el) return;
+  if (mode === 'board'){ el.innerHTML = `<div class="board">${STAGES.map(([k, t]) => { const c = l.filter(f => f.status === k); return `<div class="col" data-col="${k}"><h3><span>${t}</span><span class="mute num">${c.length}</span></h3>${c.slice(0, 60).map(f => { const w = need(f); return `<button class="card" draggable="true" data-c="${f.id}"><b class="cut" style="display:block">${esc(f.client_name)}</b><span class="sm mute">${esc(who(f.assigned_to) || 'Unassigned')}</span>${w ? `<br><span class="tag ${w.bad ? 'bad' : 'warn'}" style="margin-top:6px;white-space:normal">${esc(w.t)}</span>` : ''}</button>`; }).join('')}</div>`; }).join('')}</div><p class="sm mute">Drag a card to move it. On a phone, open the client and tap a stage.</p>`; return; }
+  el.innerHTML = l.length ? `<div class="scroll"><table><thead><tr><th><input type="checkbox" id="all" aria-label="Select all" ${l.every(f => sel.has(f.id)) ? 'checked' : ''}></th><th>Client</th><th>Stage</th><th class="hm">Package</th><th class="hm">Preparer</th><th class="hm">Due</th><th class="r hm">Estimate</th><th class="r">Fee</th></tr></thead><tbody>${l.slice(0, 400).map(f => { const s = (f.work || {}).sum || {}, w = need(f); return `<tr data-c="${f.id}"><td><input type="checkbox" data-sel="${f.id}" aria-label="Select ${esc(f.client_name)}" ${sel.has(f.id) ? 'checked' : ''}></td><td><b>${esc(f.client_name)}</b><div class="sm mute">${esc(w ? w.t : s.kind || f.client_email)}</div></td><td>${chip(f)}</td><td class="hm">${readiness(f)}</td><td class="hm sm">${esc(who(f.assigned_to) || '–')}</td><td class="hm sm nw">${day(due(f))}</td><td class="r hm num nw">${s.result == null ? '–' : (s.result < 0 ? 'Owes ' : '+') + cad(Math.abs(s.result))}</td><td class="r num nw">${f.fee ? cad(f.fee) : '–'}${f.fee ? `<div class="sm mute">${f.paid ? 'Paid' : 'Unpaid'}</div>` : ''}</td></tr>`; }).join('')}</tbody></table></div>${sel.size ? `<div class="bulk"><b>${sel.size} selected</b><select class="f" id="bwho" aria-label="Assign to"><option value="">Assign to…</option>${S.members.map(m => `<option value="${m.user_id}">${esc(m.name || m.email)}</option>`).join('')}</select><select class="f" id="bst" aria-label="Move to"><option value="">Move to…</option>${STAGES.slice(1).map(s => `<option value="${s[0]}">${s[1]}</option>`).join('')}</select><button class="b s" style="color:var(--ink)" data-a="bulkAsk">Ask for a document</button><button class="b s" style="color:var(--ink)" data-a="bulkMsg">Message</button><button class="b t" style="color:inherit" data-a="clear">Clear</button></div>` : ''}` : `<p class="mute" style="padding:30px 0">No clients match. ${files().length ? 'Try clearing the filters.' : 'Add one, or share your firm code.'}</p>`; }
+
+const P = () => O && O.packages[0], dat = () => P().data;
+function vClient(){
+  const f = file(cid); if (!f) return '<p>That client is gone. <a href="#clients">Back to clients</a></p>'; if (!O) return `<h1>${esc(f.client_name)}</h1><p class="mute" style="margin-top:14px">Opening the file…</p>`;
+  const si = STAGES.findIndex(s => s[0] === f.status), ans = O.requests.filter(r => r.status === 'answered').length, tabs = [['summary','Summary'],['entry','Enter the return'],['documents','Documents'],['requests','Requests', ans],['messages','Messages'],['finish','Finish and bill'],['history','History']];
+  return `<div class="row sp"><div><a href="#clients" class="sm">Clients</a><h1 style="margin-top:4px">${esc(f.client_name)}</h1><p class="mute sm" style="margin-top:4px">${[f.client_email, f.phone, P() && E_name(dat().profile.province), `Due ${day(due(f))}`].filter(Boolean).map(esc).join(', ')}</p></div><div class="row"><select class="f" id="cwho" aria-label="Preparer" style="width:auto"><option value="">Unassigned</option>${S.members.map(m => `<option value="${m.user_id}" ${f.assigned_to === m.user_id ? 'selected' : ''}>${esc(m.name || m.email)}</option>`).join('')}</select><button class="b" data-a="edit">Edit</button></div></div>
+  <div class="steps" role="group" aria-label="Stage">${STAGES.map(([k, l], i) => `<button data-to="${k}" class="${i === si ? 'on' : i < si ? 'was' : ''}">${l}</button>`).join('')}</div>
+  <div class="tabs" role="tablist">${tabs.map(([k, l, n]) => `<button role="tab" aria-selected="${ctab === k}" data-tab="${k}" class="${ctab === k ? 'on' : ''}">${l}${n ? `<em>${n}</em>` : ''}</button>`).join('')}</div>${({ summary:tSummary, entry:tEntry, documents:tDocs, requests:tReq, messages:tMsg, finish:tFinish, history:tHist }[ctab] || tSummary)(f)}`;
+}
+const E_name = p => TaxKeepEstimate.NAMES[p] || p;
+function noPack(f){ return `<div class="note" style="background:var(--soft)"><h2>${f.client_id ? 'Connected, no package yet' : 'Not connected yet'}</h2><p style="margin:8px 0 14px;max-width:62ch">${f.client_id ? 'Ask for what you need under Requests. The package shows up here as soon as the client taps Send.' : 'Send this client their own code. In TaxKeep they open More, then My preparer, and type it in.'}</p>${f.client_id ? '' : '<button class="b p" data-a="invite">Get their invite</button>'}</div>${notes(f)}`; }
+const notes = f => `<h2 style="margin:24px 0 8px">Private notes</h2><textarea class="f" id="notes" placeholder="Only your firm sees this.">${esc(f.notes)}</textarea>`;
+function tSummary(f){
+  if (!P()) return noPack(f); const d = dat(), e = C.estimate(d), ch = C.checks(d, { firm:true }), ok = (f.work || {}).okd || {}, prev = O.packages[1], df = prev ? C.changes(prev.data, d) : [], open = ch.filter(c => !ok[ck(c)]), secs = C.sections(d).filter(s => !s.empty && (s.rows || []).length);
+  return `${df.length ? `<div class="note"><b>Version ${P().version}, sent ${ago(P().sent_at)}. What changed:</b><br>${df.map(esc).join('<br>')}</div>` : `<p class="mute sm" style="margin-bottom:12px">Package sent ${ago(P().sent_at)}</p>`}
+  <div class="big num"><div><b>${cad(e.income)}</b><span class="mute sm">Total income</span></div><div><b>${cad(e.net)}</b><span class="mute sm">Net income</span></div><div><b>${cad(e.paid)}</b><span class="mute sm">Tax deducted</span></div><div><b>${e.empty ? '–' : cad(Math.abs(e.result))}</b><span class="mute sm">${e.result < 0 ? 'Estimated owing' : 'Estimated refund'}${e.provIncluded ? '' : ', federal only'}</span></div></div>
+  <div class="two"><section><div class="row sp"><h2>Automatic checks</h2><span class="sm mute">${open.length ? open.length + ' to look at' : 'All clear'}</span></div>${ch.length ? ch.map(c => `<div class="chk ${ok[ck(c)] ? 'off' : ''}"><span class="tag ${c.level === 'info' ? '' : c.level}">${c.level === 'bad' ? 'Fix' : c.level === 'warn' ? 'Check' : 'Note'}</span><span class="grow"><b>${esc(c.t)}</b><br><span class="mute">${esc(c.b)}</span></span><span class="row" style="justify-content:flex-end;gap:4px">${/^(slip|open):/.test(c.go) ? `<button class="b s" data-doc="${esc(c.go)}">View</button>` : ''}${ok[ck(c)] ? '' : `<button class="b s" data-askc="${esc(ck(c))}">Ask client</button>`}<button class="b s" data-ok="${esc(ck(c))}">${ok[ck(c)] ? 'Reopen' : 'Done'}</button></span></div>`).join('') : '<p class="mute" style="padding:14px 0">Nothing looks off in this package.</p>'}</section>
+  <section><h2>About this client</h2><div class="list" style="margin-top:10px">${[['Type', kindOf(d)], ['Slips', C.slipsOf(d).length], ['Receipts', `${C.recOf(d).length} (${cad(sum(C.recOf(d).map(r => r.amount)))})`], d.profile.businessName && ['Business', d.profile.businessName], (d.household || {}).spouse && ['Spouse', `${d.household.spouseName || 'Yes'}${d.household.spouseNet ? ', net ' + cad(num(d.household.spouseNet)) : ''}`], C.isSelf(d) && ['GST/HST', (d.gst || {}).registered ? 'Registered, ' + (d.gst.freq || 'annual') : 'Not registered'], ['Suggested fee', cad(quote(d).total)]].filter(Boolean).map(([a, b]) => `<div class="li" style="min-height:0;padding:9px 0"><span class="mute grow">${a}</span><b>${esc(b)}</b></div>`).join('')}</div>${notes(f)}</section></div>
+  <div class="row sp" style="margin-top:28px"><h2>Worksheets by CRA line</h2><button class="b" data-a="wpdf">Save as PDF</button></div>${secs.map(s => `<h3 style="margin:20px 0 4px">${esc(s.title)}</h3><table>${s.rows.map(r => `<tr><td class="mute nw" style="width:92px">${esc(r.line)}</td><td>${r.strong ? `<b>${esc(r.label)}</b>` : esc(r.label)}<span class="sm mute hm"> ${esc(r.src || '')}</span></td><td class="r num nw">${r.strong ? `<b>${m2(r.amount)}</b>` : m2(r.amount)}</td></tr>`).join('')}</table>`).join('')}`;
+}
+const ck = c => (c.go + '|' + c.t).replace(/[^\w|:]+/g, '').slice(0, 90);
+/* Type-in mode: every number in the order tax software asks for it. Tick state remembers the amount, so a changed package shows up. */
+function groups(){ const d = dat(), G = []; if (entry === 'slips'){ C.slipsOf(d).forEach(s => { const def = F.SLIP_TYPES[s.type] || F.SLIP_TYPES.OTHER; G.push({ id:s.id, title:C.slipName(s), rows:def.boxes.filter(b => (s.boxes || {})[b[0]] != null && s.boxes[b[0]] !== '').map(b => ({ k:s.id + ':' + b[0], line:/^(amt|tax)$/.test(b[0]) ? '' : 'Box ' + b[0], label:b[1], v:num(s.boxes[b[0]]), count:b[3] === 'count' })) }); }); }
+  else C.sections(d).filter(s => !s.empty && (s.rows || []).length).forEach(s => G.push({ id:s.id, title:s.title, sub:s.form, rows:s.rows.filter(r => r.line !== 'Quick').map((r, i) => ({ k:s.id + ':' + r.line + ':' + r.label.slice(0, 24), line:r.line, label:r.label, v:num(r.amount), src:r.src })) })); return G; }
+function tEntry(f){ if (!P()) return noPack(f); const T = (f.work || {}).ticks || {}, G = groups(), all = G.flatMap(g => g.rows), done = all.filter(r => T[r.k] === r.v).length;
+  return `<div class="row sp"><div class="seg" role="group"><button data-entry="lines" class="${entry === 'lines' ? 'on' : ''}">By CRA line</button><button data-entry="slips" class="${entry === 'slips' ? 'on' : ''}">By slip</button></div><span class="num"><b>${done}</b> of ${all.length} entered</span></div><div class="bar" style="margin:12px 0 4px"><i style="width:${all.length ? done / all.length * 100 : 0}%"></i></div><p class="sm mute">Tap an amount to copy it and tick it off. Paste it into your tax software, then tap the next one.</p>
+  ${G.map(g => `<h3 style="margin:22px 0 4px">${esc(g.title)}</h3><table class="en">${g.rows.map(r => { const t = T[r.k], on = t === r.v, diff = t != null && t !== false && !on; return `<tr class="${on ? 'done' : diff ? 'diff' : ''}"><td style="width:34px"><input type="checkbox" data-tick="${esc(r.k)}" data-v="${r.v}" ${on ? 'checked' : ''} aria-label="Entered"></td><td class="ln">${esc(r.line)}</td><td>${esc(r.label)}${diff ? `<br><b class="sm" style="color:var(--warn)">Was ${m2(t)} when you entered it</b>` : r.src ? `<br><span class="sm mute src">${esc(r.src)}</span>` : ''}</td><td class="r"><button class="cp" data-copy="${esc(r.k)}" data-v="${r.v}">${r.count ? r.v : r.v.toLocaleString('en-CA', { minimumFractionDigits:2, maximumFractionDigits:2 })}</button></td></tr>`; }).join('')}</table>`).join('') || '<p class="mute" style="padding:20px 0">No slips in this package.</p>'}`; }
+function docList(){ const d = dat(); return C.slipsOf(d).map(s => ({ id:'slip_' + s.id, s, t:C.slipName(s), has:s.hasFile })).concat(C.recOf(d).slice().sort((a, b) => a.category.localeCompare(b.category) || a.date.localeCompare(b.date)).map(r => ({ id:r.id, r, t:r.vendor || 'Receipt', has:r.hasFile }))); }
+function tDocs(f){ if (!P()) return noPack(f); const L = docList(), V = (f.work || {}).ver || {}; if (!L.length) return '<p class="mute">No documents in this package.</p>'; if (!L.some(x => x.id === doc)) doc = (L.find(x => x.has) || L[0]).id; const x = L.find(y => y.id === doc), i = L.indexOf(x), def = x.s && (F.SLIP_TYPES[x.s.type] || F.SLIP_TYPES.OTHER);
+  return `<div class="docs"><div class="side">${L.map(y => `<button data-pick="${esc(y.id)}" class="${y.id === doc ? 'on' : ''}"><span class="grow"><span class="cut" style="display:block;font-weight:600">${esc(y.t)}</span><span class="sm mute">${y.r ? esc(C.catLabel(y.r.category)) + ', ' + cad(num(y.r.amount)) : 'Tax slip'}</span></span>${V[y.id] ? '<span class="tag ok">OK</span>' : y.has ? '' : '<span class="tag">No photo</span>'}</button>`).join('')}</div>
+  <div><div class="pane" id="pane"><p class="mute">${x.has ? 'Loading…' : 'The client didn\'t add a photo.'}</p></div><div class="row sp" style="margin-top:8px"><div class="row"><button class="b s" data-z="-">Zoom out</button><button class="b s" data-z="+">Zoom in</button><button class="b s" data-z="r">Rotate</button></div><span class="sm mute">${i + 1} of ${L.length}</span></div></div>
+  <div><h2>${esc(x.t)}</h2><table style="margin:10px 0">${x.s ? def.boxes.filter(b => (x.s.boxes || {})[b[0]] != null).map(b => `<tr><td class="mute nw">${/^(amt|tax)$/.test(b[0]) ? '' : 'Box ' + esc(b[0])}</td><td>${esc(b[1])}</td><td class="r num nw"><b>${b[3] === 'count' ? esc(x.s.boxes[b[0]]) : m2(num(x.s.boxes[b[0]]))}</b></td></tr>`).join('') : [['Date', x.r.date], ['Category', C.catLabel(x.r.category)], ['Amount', m2(num(x.r.amount))], x.r.who && ['For', x.r.who], x.r.note && ['Note', x.r.note]].filter(Boolean).map(([a, b]) => `<tr><td class="mute">${a}</td><td class="r"><b>${esc(b)}</b></td></tr>`).join('')}</table><div class="row"><button class="b p" data-ver="${esc(x.id)}">${V[x.id] ? 'Undo check' : 'Matches, next'}</button><button class="b" data-wrong="${esc(x.id)}">Ask client</button></div></div></div>`; }
+let rot = 0; async function showDoc(){ const x = P() && docList().find(y => y.id === doc), p = $('#pane'); if (!x || !p || !x.has) return; const want = doc; zoom = 1; rot = 0; const r = await D.fileUrl(cid, doc).catch(e => ({ err:e })); if (want !== doc || !$('#pane')) return; const el = $('#pane'); el.textContent = ''; if (r.err){ el.innerHTML = `<p class="mute">${esc(r.err.message)}</p>`; return; } const m = document.createElement(/pdf/.test(r.type) ? 'iframe' : 'img'); m.src = r.url; if (m.tagName === 'IMG') m.alt = x.t; else m.title = x.t; el.append(m); }
+function tReq(f){ return `<div class="two" style="margin-top:0"><section><h2>Asked for</h2>${f.client_id || D.kind === 'demo' ? '' : '<p class="note">This client isn\'t connected yet, so they\'ll see these once they use their invite code.</p>'}<div class="list" style="margin-top:10px">${O.requests.length ? O.requests.map(r => `<div class="li rq" style="align-items:flex-start"><span class="grow"><b>${esc(r.label)}</b>${r.detail ? `<br><span class="mute">${esc(r.detail)}</span>` : ''}${r.answer ? `<br><span>“${esc(r.answer)}”</span>` : ''}${(r.files || []).map(x => `<br><button class="b s" data-rf="${esc(x.id)}" data-n="${esc(x.name)}">Open ${esc(x.name)}</button>`).join('')}</span><span class="tag ${r.status === 'done' ? 'ok' : r.status === 'answered' ? 'warn' : ''}">${r.status === 'open' ? 'Waiting' : r.status === 'answered' ? 'Answered' : 'Done'}</span>${r.status === 'done' ? `<button class="b s" data-rs="${esc(r.id)}" data-v="open">Reopen</button>` : `<button class="b s" data-rs="${esc(r.id)}" data-v="done">Done</button>`}<button class="b s x" data-rd="${esc(r.id)}" aria-label="Remove request">Remove</button></div>`).join('') : '<p class="mute" style="padding:16px 0">Nothing asked for yet.</p>'}</div></section>
+  <section><h2>Ask for something</h2><label class="l" for="rl">What do you need?</label><input class="f" id="rl" maxlength="200" placeholder="e.g. T5 from your bank"><label class="l" for="rd">Details (optional)</label><input class="f" id="rd" maxlength="500"><button class="b p" data-a="reqAdd" style="margin-top:12px">Ask</button><h3 style="margin:22px 0 8px">Common requests</h3><div class="row" style="gap:6px">${TEMPLATES.map((t, i) => `<button class="b s" data-tp="${i}">${esc(t[0])}</button>`).join('')}</div></section></div>`; }
+function tMsg(f){ return `<div style="max-width:760px"><div class="msgs">${O.messages.length ? O.messages.map(m => `<div class="m ${m.side === 'firm' ? 'me' : ''}">${esc(m.body)}<small>${esc(m.sender_name || (m.side === 'firm' ? 'Firm' : f.client_name))}, ${ago(m.created_at)}${m.side === 'firm' && m.read_at ? ', read' : ''}</small></div>`).join('') : '<p class="mute">No messages yet. Clients read and reply in their TaxKeep app.</p>'}</div><div class="row" style="margin-top:12px;align-items:flex-end"><textarea class="f grow" id="mb" maxlength="3900" placeholder="Write to ${esc(f.client_name.split(' ')[0])}" style="min-height:64px;flex:1 1 260px"></textarea><button class="b p" data-a="say">Send</button></div><div class="row" style="margin-top:10px;gap:6px">${['Got your package, thanks. I\'ll start on it this week.','Your return is ready to look over in TaxKeep.','Could you answer the open requests when you get a minute?'].map(t => `<button class="b s" data-quick="${esc(t)}" style="white-space:normal;text-align:left">${esc(t)}</button>`).join('')}</div></div>`; }
+function tFinish(f){ const w = (f.work || {}).finish || {}, app = O.deliveries.find(d => d.approved_at), Q = P() ? quote(dat()) : null;
+  const ck1 = (k, t, s) => `<label class="li" style="cursor:pointer"><input class="ck" type="checkbox" data-fin="${k}" ${w[k] ? 'checked' : ''}><span class="grow"><b>${t}</b><br><span class="mute sm">${s}</span></span></label>`;
+  return `<div class="two" style="margin-top:0"><section><h2>Before you file</h2><div class="list" style="margin-top:10px">${ck1('id', 'Identity checked', 'You\'ve seen ID or know the client.')}${ck1('rev', 'Second look done', 'Someone else, or you on another day, went over the return.')}<div class="li"><span class="tag ${app ? 'ok' : ''}">${app ? 'Yes' : 'Not yet'}</span><span class="grow"><b>Client looked it over</b><br><span class="mute sm">${app ? `${esc(app.approved_name)} on ${day(app.approved_at)}` : 'They can do this in TaxKeep once you send the return.'}</span></span></div>${ck1('t183', 'Signed T183 on file', 'CRA requires a signed T183 before you EFILE. Approving in TaxKeep doesn\'t replace it.')}</div><label class="l" for="efile">EFILE confirmation number</label><input class="f" id="efile" value="${esc(w.efile || '')}" placeholder="From your tax software"><button class="b p" data-a="filed" style="margin-top:14px" ${f.status === 'filed' ? 'disabled' : ''}>${f.status === 'filed' ? 'Marked as filed' : 'Mark as filed'}</button>
+  <h2 style="margin:30px 0 10px">Send the finished return</h2><div class="list">${O.deliveries.map(d => `<div class="li"><span class="grow"><b style="overflow-wrap:anywhere">${esc(d.name)}</b><br><span class="sm mute">Sent ${ago(d.created_at)}${d.approved_at ? `, looked over by ${esc(d.approved_name)}` : ', waiting for the client'}</span></span><button class="b s" data-open="${esc(d.path)}">Open</button>${d.approved_at ? '' : `<button class="b s x" data-und="${esc(d.id)}">Remove</button>`}</div>`).join('') || '<p class="mute" style="padding:12px 0">The client gets the PDF in their TaxKeep app and can say it looks right.</p>'}</div><label class="b" style="display:inline-block;margin-top:12px">Choose a PDF<input type="file" id="dfile" accept="application/pdf" hidden></label></section>
+  <section><h2>Fee</h2><label class="l" for="fee">Amount ($)</label><input class="f num" id="fee" type="number" min="0" step="0.01" inputmode="decimal" value="${f.fee || ''}" placeholder="0.00"><label class="row" style="margin:12px 0;cursor:pointer"><input class="ck" type="checkbox" id="paid" ${f.paid ? 'checked' : ''}> Paid</label>${Q ? `<h3 style="margin:14px 0 2px">Suggested from your price list</h3><table>${Q.lines.map(l => `<tr><td>${esc(l.label)}</td><td class="r num">${cad(l.amount)}</td></tr>`).join('')}<tr><td><b>Total</b></td><td class="r num"><b>${cad(Q.total)}</b></td></tr></table><div class="row" style="margin-top:12px"><button class="b" data-fee="${Q.total}">Use ${cad(Q.total)}</button><button class="b" data-a="invoice">Invoice PDF</button></div>` : ''}</section></div>`; }
+const tHist = () => `<p class="mute sm">The client sees this list too, so they always know who opened their file.</p><div class="list" style="margin-top:12px;max-width:760px">${O.activity.map(a => `<div class="li" style="min-height:0"><span class="grow"><b>${esc(a.who)}</b> ${esc(a.what)}</span><span class="sm mute nw">${ago(a.at)}</span></div>`).join('') || '<p class="mute">Nothing yet.</p>'}</div>`;
+function vSeason(){ const fs = files(), done = fs.filter(f => f.status === 'filed'), t = sum(fs.map(f => f.fee)), p = sum(fs.filter(f => f.paid).map(f => f.fee)), un = fs.filter(f => f.fee && !f.paid).sort((a, b) => b.fee - a.fee), K = {}; fs.forEach(f => { const s = (f.work || {}).sum; if (s){ const o = K[s.kind] = K[s.kind] || { n:0, fee:0 }; o.n++; o.fee += f.fee; } });
+  const M = ['Jan','Feb','Mar','Apr','May','Jun'], inM = M.map((_, i) => fs.filter(f => f.last_package && new Date(f.last_package).getFullYear() === year + 1 && new Date(f.last_package).getMonth() === i).length), mx = Math.max(1, ...inM), kinds = Object.entries(K).sort((a, b) => b[1].n - a[1].n), kx = Math.max(1, ...kinds.map(k => k[1].n));
+  return `<h1>${year} season</h1><div class="big num" style="margin-top:18px"><div><b>${fs.length}</b><span class="mute sm">Clients</span></div><div><b>${done.length}</b><span class="mute sm">Filed (${fs.length ? Math.round(done.length / fs.length * 100) : 0}%)</span></div><div><b>${cad(t)}</b><span class="mute sm">Billed</span></div><div><b>${cad(t - p)}</b><span class="mute sm">Still to collect</span></div></div>
+  <div class="two"><section><h2>Unpaid fees</h2><div class="list" style="margin-top:10px">${un.slice(0, 40).map(f => `<div class="li"><button class="b t grow" style="text-align:left;color:var(--ink)" data-c="${f.id}" data-t="finish">${esc(f.client_name)}</button><span class="hm">${chip(f)}</span><b class="num">${cad(f.fee)}</b><button class="b s" data-paid="${f.id}">Mark paid</button></div>`).join('') || '<p class="mute" style="padding:14px 0">Everything billed has been paid.</p>'}</div></section>
+  <section><h2>Latest packages by month</h2><div class="cols">${M.map((m, i) => `<div title="${m}: ${inM[i]} packages"><b class="num">${inM[i] || ''}</b><i style="height:${inM[i] / mx * 70}%"></i></div>`).join('')}</div><div class="cols" style="height:auto;border:0;margin:4px 0 0">${M.map(m => `<div class="mute">${m}</div>`).join('')}</div><h2 style="margin:26px 0 12px">Who your clients are</h2>${kinds.map(([k, v]) => `<div style="margin-bottom:12px" title="${esc(k)}: ${v.n} clients, ${cad(v.fee)} billed"><div class="row sp sm"><span>${esc(k)}</span><span class="num"><b>${v.n}</b> <span class="mute">${cad(v.fee)}</span></span></div><div class="bar"><i style="width:${v.n / kx * 100}%"></i></div></div>`).join('') || '<p class="mute">Shows once packages arrive.</p>'}</section></div>`; }
+const invText = (code, name) => `Hi${name ? ' ' + name.split(' ')[0] : ''}, I'm using TaxKeep to collect tax documents this year. In the TaxKeep app, open More, then My preparer, and enter this code: ${code}\n\n${S.firm.name}`;
+function vSettings(){ const P = prices(); return `<h1>Settings</h1><div class="two" style="margin-top:20px"><section><h2>Client code</h2><p class="mute" style="margin:6px 0">Any client can type this in TaxKeep to connect to your firm.</p><div class="code">${esc(S.firm.code)}</div><button class="b p" data-a="copyInvite" style="margin-top:10px">Copy an invite to send</button>
+  <h2 style="margin:32px 0 8px">Price list</h2><p class="mute">Used to suggest a fee for each return.</p><table style="margin-top:8px">${Object.keys(PL).map(k => `<tr><td><label for="p_${k}">${PL[k]}</label></td><td style="width:128px"><input class="f num" id="p_${k}" data-price="${k}" type="number" min="0" inputmode="decimal" value="${num(P[k])}" ${owner() ? '' : 'disabled'}></td></tr>`).join('')}</table></section>
+  <section><h2>Firm</h2><label class="l" for="fname">Name clients see</label><input class="f" id="fname" value="${esc(S.firm.name)}" maxlength="80" ${owner() ? '' : 'disabled'}><h2 style="margin:32px 0 8px">Team</h2><div class="list">${S.members.map(m => `<div class="li"><span class="av">${esc(ini(m.name || m.email))}</span><span class="grow"><b>${esc(m.name || m.email)}</b><br><span class="sm mute">${m.role === 'owner' ? 'Owner' : 'Preparer'}, ${esc(m.email)}</span></span>${owner() && m.role !== 'owner' ? `<button class="b s x" data-kick="${m.user_id}">Remove</button>` : ''}</div>`).join('')}</div><p class="mute sm" style="margin:12px 0 4px">Team code. Give it only to staff, because it opens every client file.</p><div class="row"><b class="num" style="font-size:19px;letter-spacing:.05em">${esc(S.firm.team_code)}</b><button class="b s" data-copyt="${esc(S.firm.team_code)}">Copy</button>${owner() ? '<button class="b s" data-a="newTeam">Change it</button>' : ''}</div>
+  <h2 style="margin:32px 0 8px">Account</h2><button class="b" data-a="${D.kind === 'demo' ? 'leave' : 'out'}">${D.kind === 'demo' ? 'Leave the sample firm' : 'Sign out'}</button></section></div>`; }
+
+/* ---- signing in ---- */
+function vAuth(step, msg){ S = null; clearInterval(timer); $('#root').innerHTML = `<div class="auth"><div><div class="row" style="font-weight:800;font-size:20px"><span style="width:38px">${LOGO}</span>TaxKeep Pro</div><h1>Every client's slips, sorted and checked before you open them</h1><ul><li>Clients send one package from the TaxKeep app</li><li>Mistakes and missing slips are flagged for you</li><li>Copy each amount into your tax software, line by line</li><li>Requests, messages and finished returns in one place</li></ul></div><div>${msg ? `<p class="note">${esc(msg)}</p>` : ''}
+  ${step === 'firm' ? `<h2>Set up your firm</h2><label class="l" for="myname">Your name</label><input class="f" id="myname" autocomplete="name" maxlength="80"><label class="l" for="fn">Firm name</label><input class="f" id="fn" maxlength="80" placeholder="Working alone? Use your own name."><button class="b p" data-a="mkfirm" style="margin-top:14px">Create the firm</button><h3 style="margin:28px 0 0">Joining a firm that's already here?</h3><label class="l" for="tc">Team code from the owner</label><div class="row"><input class="f grow" id="tc" autocapitalize="characters" style="flex:1 1 160px"><button class="b" data-a="jfirm">Join</button></div><button class="b t" data-a="out" style="margin-top:18px">Sign out</button>`
+  : `<h2>Sign in</h2><label class="l" for="em">Email</label><input class="f" id="em" type="email" autocomplete="email"><label class="l" for="pw">Password</label><input class="f" id="pw" type="password" autocomplete="current-password" placeholder="At least 8 characters"><div class="row" style="margin-top:16px"><button class="b p" data-a="in">Sign in</button><button class="b" data-a="up">Create an account</button><button class="b t" data-a="forgot">Forgot password</button></div><hr style="border:0;border-top:1px solid var(--line);margin:28px 0"><p class="mute">Just looking?</p><button class="b" data-a="demo" style="margin-top:8px">Open the sample firm</button>`}</div></div>`; }
+const defYear = () => { const n = new Date(); return n.getMonth() < 10 ? n.getFullYear() - 1 : n.getFullYear(); };
+async function enter(){ const s = await D.load(); if (!s) return vAuth('firm'); S = s; year = year || defYear(); shell(); route(); summaries(); clearInterval(timer); timer = setInterval(poll, 45000); }
+async function poll(){ if (document.hidden || typing() || !S || D.kind === 'demo') return; try { const s = await D.load(); if (!s || typing()) return; S = s; if (view === 'client' && cid && ctab === 'messages') O = await D.open(cid); draw(); summaries(); } catch(e){} }
+async function refresh(open){ S = await D.load(); if (open && cid) O = await D.open(cid); draw(); }
+async function demoOn(){ D = TKData.demo; year = 0; await D.start(); await enter(); }
+async function route(){ const h = location.hash.slice(1), m = h.match(/^c-([\w-]+?)--(\w+)$/); if (!S) return; if (m){ const same = cid === m[1] && O; cid = m[1]; ctab = m[2]; view = 'client'; if (!same){ O = null; doc = ''; draw(false); const id = cid, o = await run(() => D.open(id)); if (id !== cid || view !== 'client') return; if (!o || o === true) return; O = o; const f = file(cid); if (f){ f.unread = 0; if (f.last_package && (f.work || {}).seen !== f.last_package) D.work(cid, { seen:f.last_package }).then(w => { f.work = w; }).catch(() => {}); } } draw(!!same); } else { view = ['today','clients','season','settings'].includes(h) ? h : 'today'; O = null; cid = ''; draw(false); } }
+const go = (id, t) => { location.hash = `c-${id}--${t || 'summary'}`; };
+const setf = async (id, p, msg) => { const r = await run(() => D.update(id, p), msg); if (r) Object.assign(file(id), p); return r; }, setw = async (p, redraw) => { const f = file(cid), w = await run(() => D.work(cid, p)); if (w) f.work = w; if (redraw !== 0) draw(); };
+const stage = (id, s) => setf(id, { status:s }, 'Moved to ' + SL[s]);
+
+async function invoice(f){ await pdfLib(); const Q = quote(dat()), fee = f.fee || Q.total, d = new jspdf.jsPDF({ unit:'pt', format:'letter' }), use = !f.fee || Math.abs(f.fee - Q.total) < .01; d.setFont('helvetica', 'bold').setFontSize(20).text(S.firm.name, 48, 64); d.setFontSize(13).text('Invoice', 48, 92); d.setFont('helvetica', 'normal').setFontSize(11).text([`To: ${f.client_name}`, `Date: ${new Date().toLocaleDateString('en-CA')}`, `For: ${f.year} income tax return`], 48, 114);
+  d.autoTable({ startY:168, head:[['Description','Amount']], body:(use ? Q.lines : [{ label:`${f.year} tax return preparation`, amount:fee }]).map(l => [l.label, m2(l.amount)]).concat([['Total', m2(fee)]]), headStyles:{ fillColor:[5,59,43] }, columnStyles:{ 1:{ halign:'right' } }, margin:{ left:48, right:48 }, didParseCell:c => { if (c.section === 'body' && c.row.index === (use ? Q.lines.length : 1)) c.cell.styles.fontStyle = 'bold'; } }); d.text(f.paid ? 'Paid. Thank you.' : 'Thank you. GST/HST is extra if it applies.', 48, d.lastAutoTable.finalY + 28); await save(`Invoice ${f.client_name} ${f.year}.pdf`.replace(/[^\w.\- ]/g, ''), d.output('blob')); }
+const parse = t => { const sep = (t.split('\n')[0].match(/\t/) ? '\t' : ','), R = t.replace(/\r/g, '').split('\n').filter(l => l.trim()).map(l => { const o = []; let c = '', qd = false; for (const ch of l){ if (ch === '"') qd = !qd; else if (ch === sep && !qd){ o.push(c.trim()); c = ''; } else c += ch; } o.push(c.trim()); return o; }); if (!R.length) return []; const hd = R[0].map(h => h.toLowerCase()), isH = hd.some(h => /name|email|phone/.test(h)), at = re => hd.findIndex(h => re.test(h)), n = isH ? Math.max(0, at(/name|client/)) : 0, e = isH ? at(/mail/) : 1, p = isH ? at(/phone|cell|tel/) : 2, ln = isH ? at(/last|surname/) : -1; return R.slice(isH ? 1 : 0).map(r => ({ client_name:((r[n] || '') + (ln >= 0 && ln !== n ? ' ' + (r[ln] || '') : '')).trim().slice(0, 120), client_email:(e >= 0 && r[e] || '').slice(0, 120), phone:(p >= 0 && r[p] || '').slice(0, 40) })).filter(r => r.client_name); };
+const safe = v => { v = String(v ?? ''); if (/^[=+\-@\t]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+function askDlg(ids, pre){ dlg(`<h2>Ask ${ids.length > 1 ? ids.length + ' clients' : esc(file(ids[0]).client_name)} for something</h2><label class="l" for="al">What do you need?</label><input class="f" id="al" maxlength="200" value="${esc((pre || [])[0] || '')}"><label class="l" for="ad">Details</label><textarea class="f" id="ad" maxlength="1000">${esc((pre || [])[1] || '')}</textarea><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="b" data-a="shut">Cancel</button><button class="b p" id="yes">Ask</button></div>`); $('#yes').onclick = async () => { const l = $('#al').value.trim(), t = $('#ad').value.trim(); if (!l) return toast('Say what you need'); shut(); for (const id of ids) if (!await run(() => D.request(id, l, t))) return; toast('Asked'); sel.clear(); await refresh(view === 'client'); }; }
+const A = {
+  shut, demo:demoOn, leave(){ D = TKData.live; S = null; year = 0; history.replaceState(null, '', location.pathname); window.TK_ARTIFACT ? dlg('<h2>This is the sample firm</h2><p style="margin:10px 0 18px">Signing in with your own firm works on the hosted TaxKeep Pro site, not inside this preview.</p><button class="b p" data-a="shutdemo">Back to the sample</button>') : vAuth(); }, shutdemo(){ shut(); demoOn(); },
+  async out(){ await D.signOut(); D = TKData.live; vAuth(); },
+  async in(){ const r = await run(() => D.signIn($('#em').value.trim(), $('#pw').value)); if (r) run(enter); }, async up(){ const e = $('#em').value.trim(), p = $('#pw').value; if (p.length < 8) return toast('Use at least 8 characters'); const r = await run(() => D.signUp(e, p)); if (r) r.needsConfirm ? vAuth('', `We sent a link to ${e}. Tap it, then come back and sign in.`) : run(enter); }, forgot(){ const e = $('#em').value.trim(); if (!e) return toast('Type your email first'); run(() => D.reset(e), 'Check your email for a reset link'); },
+  async mkfirm(){ const n = $('#fn').value.trim() || $('#myname').value.trim(); if (n.length < 2) return toast('Enter a firm name'); if (await run(() => D.createFirm(n, $('#myname').value))) run(enter); }, async jfirm(){ if (await run(() => D.joinFirm($('#tc').value, $('#myname').value))) run(enter); },
+  add(){ dlg(`<h2>Add a client</h2><label class="l" for="an">Name</label><input class="f" id="an" maxlength="120"><label class="l" for="ae">Email</label><input class="f" id="ae" type="email"><label class="l" for="ap">Phone</label><input class="f" id="ap" type="tel"><label class="row" style="margin-top:12px"><input class="ck" type="checkbox" id="as"> Self-employed (due June 15)</label><div class="row" style="justify-content:flex-end;margin-top:16px"><button class="b" data-a="shut">Cancel</button><button class="b p" data-a="addGo">Add and get invite</button></div>`); },
+  async addGo(){ const n = $('#an').value.trim(); if (!n) return toast('Enter a name'); const r = await run(() => D.add([{ firm_id:S.firm.id, client_name:n, client_email:$('#ae').value.trim(), phone:$('#ap').value.trim(), self_employed:$('#as').checked, year, assigned_to:S.me }])); if (!r) return; shut(); await refresh(); go(r[0].id); inviteDlg(r[0].id); },
+  invite:() => inviteDlg(cid), copyInvite:() => copy(invText(S.firm.code), 'Invite copied. Paste it in a text or email.'),
+  edit(){ const f = file(cid); dlg(`<h2>Client details</h2><label class="l" for="en">Name</label><input class="f" id="en" value="${esc(f.client_name)}"><label class="l" for="ee">Email</label><input class="f" id="ee" value="${esc(f.client_email)}"><label class="l" for="ep">Phone</label><input class="f" id="ep" value="${esc(f.phone)}"><label class="l" for="eg">Tags, separated by commas</label><input class="f" id="eg" value="${esc((f.tags || []).join(', '))}"><label class="l" for="ed">Your own due date (optional)</label><input class="f" id="ed" type="date" value="${esc(f.due || '')}"><div class="row sp" style="margin-top:18px">${owner() ? '<button class="b x" data-a="del">Delete client</button>' : '<span></span>'}<span class="row"><button class="b" data-a="shut">Cancel</button><button class="b p" data-a="editGo">Save</button></span></div>`); },
+  async editGo(){ const n = $('#en').value.trim(); if (!n) return toast('Enter a name'); const p = { client_name:n, client_email:$('#ee').value.trim(), phone:$('#ep').value.trim(), tags:$('#eg').value.split(',').map(t => t.trim()).filter(Boolean).slice(0, 8), due:$('#ed').value || null }; shut(); await setf(cid, p, 'Saved'); draw(); },
+  del(){ const f = file(cid); ask(`Delete ${f.client_name}?`, 'This removes their file, messages and shared documents from your firm for good. Their own TaxKeep records aren\'t touched. Save anything you must keep first.', 'Delete for good', async () => { if (await run(() => D.remove(cid), 'Deleted')){ location.hash = 'clients'; await refresh(); } }, 1); },
+  more(){ dlg(`<h2>Import or export</h2><h3 style="margin:16px 0 4px">Import a client list</h3><p class="mute">Paste names (and emails and phones) from a spreadsheet, or pick a CSV file.</p><textarea class="f" id="imp" placeholder="Name, Email, Phone" style="margin-top:8px"></textarea><div class="row" style="margin-top:8px"><label class="b">Choose CSV<input type="file" id="impf" accept=".csv,text/csv,text/plain" hidden></label><button class="b p" data-a="impGo">Import</button></div><h3 style="margin:22px 0 6px">Bring back last year's clients</h3><button class="b" data-a="roll">Copy ${year - 1} clients into ${year}</button><h3 style="margin:22px 0 6px">Export</h3><button class="b" data-a="exp">Save this list as CSV</button><div class="row" style="justify-content:flex-end"><button class="b" data-a="shut">Close</button></div>`); },
+  async impGo(){ const R = parse($('#imp').value), have = new Set(files().map(f => f.client_name.toLowerCase())), N = R.filter(r => !have.has(r.client_name.toLowerCase())).slice(0, 1000); if (!N.length) return toast(R.length ? 'They\'re all here already' : 'Nothing to import yet'); if (await run(() => D.add(N.map(r => ({ ...r, firm_id:S.firm.id, year }))))){ shut(); toast(`${N.length} clients added`); await refresh(); } },
+  async roll(){ const have = new Set(files().map(f => f.client_name.toLowerCase())), N = S.files.filter(f => f.year === year - 1 && !have.has(f.client_name.toLowerCase())); if (!N.length) return toast(`No ${year - 1} clients to copy`); if (await run(() => D.add(N.map(f => ({ firm_id:S.firm.id, year, client_name:f.client_name, client_email:f.client_email, phone:f.phone, tags:f.tags, self_employed:f.self_employed, assigned_to:f.assigned_to }))))){ shut(); toast(`${N.length} clients copied`); await refresh(); } },
+  exp(){ const R = [['Client','Email','Phone','Year','Stage','Preparer','Due','Type','Estimate','Fee','Paid']].concat(picked().map(f => { const s = (f.work || {}).sum || {}; return [f.client_name, f.client_email, f.phone, f.year, SL[f.status], who(f.assigned_to), due(f).toLocaleDateString('en-CA'), s.kind || '', s.result ?? '', f.fee, f.paid ? 'Yes' : 'No']; })); save(`TaxKeep clients ${year}.csv`, new Blob(['\ufeff' + R.map(r => r.map(safe).join(',')).join('\r\n')], { type:'text/csv' })); },
+  clear(){ sel.clear(); rows(); }, bulkAsk(){ askDlg([...sel]); },
+  bulkMsg(){ dlg(`<h2>Message ${sel.size} clients</h2><textarea class="f" id="bm" maxlength="3000" style="margin-top:12px"></textarea><p class="sm mute" style="margin-top:6px">Each client gets it on their own. They don't see each other.</p><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="b" data-a="shut">Cancel</button><button class="b p" data-a="bulkSend">Send</button></div>`); },
+  async bulkSend(){ const t = $('#bm').value.trim(); if (!t) return; shut(); let n = 0; for (const id of sel) if (await run(() => D.say(id, t, me().name))) n++; sel.clear(); toast(`Sent to ${n}`); await refresh(); },
+  async reqAdd(){ const l = $('#rl').value.trim(); if (!l) return toast('Say what you need'); if (await run(() => D.request(cid, l, $('#rd').value.trim()), 'Asked')) refresh(1); },
+  async say(){ const t = $('#mb').value.trim(); if (!t) return; if (await run(() => D.say(cid, t, me().name))) refresh(1); },
+  async filed(){ const f = file(cid), w = (f.work || {}).finish || {}; const go2 = async () => { await D.work(cid, { filed_at:new Date().toISOString() }).then(x => { f.work = x; }).catch(() => {}); await stage(cid, 'filed'); draw(); }; w.t183 ? go2() : ask('No signed T183 ticked', 'CRA requires one before you EFILE, and you keep it for six years. Mark as filed anyway?', 'Mark as filed', go2); },
+  async wpdf(){ await run(async () => { await pdfLib(); const f = file(cid), b = F.pdf(C.sections(dat()), { title:`${f.client_name} ${f.year}`, year:f.year, name:f.client_name, province:E_name(dat().profile.province), date:new Date().toLocaleDateString('en-CA') }); await save(`${f.client_name} ${f.year} worksheets.pdf`.replace(/[^\w.\- ]/g, ''), b instanceof Blob ? b : b.output('blob')); }); }, invoice:() => run(() => invoice(file(cid))),
+  newTeam:() => ask('Change the team code?', 'The old code stops working. People already on the team stay.', 'Change it', async () => { if (await run(() => D.newTeam(), 'New code ready')) refresh(); }),
+};
+async function inviteDlg(id){ const f = file(id), c = await run(() => D.invite(id)); if (!c || c === true) return; const t = invText(c, f.client_name); dlg(`<h2>${esc(f.client_name)}'s invite</h2><p class="mute" style="margin-top:6px">This code works once and links them to this file.</p><div class="code" style="margin:12px 0">${esc(c)}</div><textarea class="f" readonly style="min-height:130px">${esc(t)}</textarea><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="b" data-a="shut">Close</button>${f.client_email ? `<a class="b" style="text-decoration:none" href="mailto:${encodeURIComponent(f.client_email)}?subject=${encodeURIComponent('Your tax documents')}&body=${encodeURIComponent(t)}">Email it</a>` : ''}<button class="b p" id="yes">Copy message</button></div>`); $('#yes').onclick = () => copy(t, 'Copied'); }
+
+/* ---- events ---- */
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button,tr[data-c],[data-a]'); if (!t){ if (!e.target.closest('.find')) { const h = $('#hits'); if (h) h.hidden = true; } return; } if (e.target.closest('input,label,select') && t.tagName === 'TR') return; const d = t.dataset;
+  if (d.a){ const f = A[d.a]; if (f){ if (t.tagName === 'BUTTON' && !t.disabled){ t.disabled = true; try { await f(); } catch(x){ toast(x.message); } t.disabled = false; } } return; }
+  if (d.c){ $('#hits') && ($('#hits').hidden = true); go(d.c, d.t); } else if (d.stage){ fst = d.stage; mode = 'list'; location.hash = 'clients'; } else if (d.mode){ mode = d.mode; pref('mode', mode); draw(); }
+  else if (d.to){ await stage(cid, d.to); draw(); } else if (d.tab) go(cid, d.tab); else if (d.entry){ entry = d.entry; draw(); }
+  else if (d.ok){ await setw({ okd:{ [d.ok]:!((file(cid).work.okd || {})[d.ok]) } }); } else if (d.askc){ const c = C.checks(dat(), { firm:true }).find(x => ck(x) === d.askc); askDlg([cid], c && [c.t, c.b]); }
+  else if (d.doc){ doc = d.doc.replace('slip:', 'slip_').replace('open:', ''); go(cid, 'documents'); } else if (d.pick){ doc = d.pick; draw(); }
+  else if (d.copy){ copy(num(d.v).toFixed(2), 'Copied ' + num(d.v).toFixed(2)); await setw({ ticks:{ [d.copy]:num(d.v) } }); const b = $$('.cp'), i = b.findIndex(x => x.dataset.copy === d.copy); if (b[i + 1]) b[i + 1].focus({ preventScroll:true }); }
+  else if (d.ver){ const on = !((file(cid).work.ver || {})[d.ver]); if (on){ const L = docList(), i = L.findIndex(x => x.id === d.ver), V = { ...(file(cid).work.ver || {}), [d.ver]:true }, n = L.slice(i + 1).concat(L).find(x => !V[x.id]); if (n) doc = n.id; else toast('Every document is checked'); } await setw({ ver:{ [d.ver]:on } }); }
+  else if (d.wrong){ const x = docList().find(y => y.id === d.wrong); askDlg([cid], [`A clearer photo: ${x.t}`, 'I can\'t match the numbers to the picture. Could you take it again in good light, with the whole page showing?']); }
+  else if (d.z){ const im = $('#pane img'); if (!im) return; if (d.z === 'r') rot = (rot + 90) % 360; else zoom = Math.min(4, Math.max(.5, zoom * (d.z === '+' ? 1.3 : 1 / 1.3))); im.style.transform = `rotate(${rot}deg)`; im.style.maxWidth = im.style.width = zoom * 100 + '%'; }
+  else if (d.tp) { const x = TEMPLATES[d.tp]; if (await run(() => D.request(cid, x[0], x[1]), 'Asked for ' + x[0])) refresh(1); } else if (d.rs){ if (await run(() => D.reqStatus(d.rs, d.v))) refresh(1); } else if (d.rd){ if (await run(() => D.reqDelete(d.rd), 'Removed')) refresh(1); }
+  else if (d.rf){ const r = await run(() => D.fileUrl(cid, d.rf)); if (r) viewer(r, d.n); } else if (d.open){ const r = await run(() => D.pathUrl(d.open)); if (r) viewer(r, 'Return'); } else if (d.und){ if (await run(() => D.undeliver(O.deliveries.find(x => x.id === d.und)), 'Removed')) refresh(1); }
+  else if (d.quick){ $('#mb').value = d.quick; $('#mb').focus(); } else if (d.fee){ await setf(cid, { fee:num(d.fee) }, 'Fee set'); draw(); } else if (d.paid){ await setf(d.paid, { paid:true }, 'Marked paid'); draw(); } else if (d.copyt) copy(d.copyt);
+  else if (d.kick) ask('Remove this person?', 'They lose access to every client right away. Their clients become unassigned for you to hand out.', 'Remove', async () => { for (const f of S.files.filter(x => x.assigned_to === d.kick)) await run(() => D.update(f.id, { assigned_to:null })); if (await run(() => D.kick(S.firm.id, d.kick), 'Removed')) refresh(); }, 1);
+});
+function viewer(r, n){ dlg(`<div class="row sp"><h2 class="cut">${esc(n)}</h2><button class="b s" data-a="shut">Close</button></div><div class="pane" style="margin-top:12px" id="vw"></div>`); const m = document.createElement(/pdf/.test(r.type) ? 'iframe' : 'img'); m.src = r.url; $('#vw').append(m); }
+document.addEventListener('change', async e => { const t = e.target, d = t.dataset, id = t.id;
+  if (id === 'yr'){ year = +t.value; sel.clear(); if (view === 'client') location.hash = 'clients'; else draw(false); } else if (['fst','fwho','fkind','sort'].includes(id)){ ({ fst:() => fst = t.value, fwho:() => fwho = t.value, fkind:() => fkind = t.value, sort:() => sort = t.value })[id](); rows(); }
+  else if (d.sel){ t.checked ? sel.add(d.sel) : sel.delete(d.sel); rows(); } else if (id === 'all'){ const l = picked(); sel = new Set(t.checked ? l.map(f => f.id) : []); rows(); }
+  else if (id === 'bwho' || id === 'bst'){ const p = id === 'bwho' ? { assigned_to:t.value } : { status:t.value }; if (!t.value) return; let n = 0; for (const x of sel) if (await setf(x, p)) n++; toast(`${n} updated`); sel.clear(); rows(); }
+  else if (id === 'cwho'){ setf(cid, { assigned_to:t.value || null }, 'Saved'); } else if (id === 'notes'){ setf(cid, { notes:t.value }, 'Notes saved'); } else if (d.tick){ await setw({ ticks:{ [d.tick]:t.checked ? num(d.v) : false } }); } else if (d.fin){ await setw({ finish:{ [d.fin]:t.checked } }, 0); } else if (id === 'efile'){ await setw({ finish:{ efile:t.value.trim() } }, 0); toast('Saved'); }
+  else if (id === 'fee'){ setf(cid, { fee:Math.max(0, num(t.value)) }, 'Saved'); } else if (id === 'paid'){ setf(cid, { paid:t.checked }, t.checked ? 'Marked paid' : 'Marked unpaid'); }
+  else if (id === 'dfile'){ const f = t.files[0]; if (!f) return; if (f.type !== 'application/pdf') return toast('Choose a PDF'); if (f.size > 15e6) return toast('Keep it under 15 MB'); toast('Sending…'); if (await run(() => D.deliver(cid, f), 'Sent to the client')){ if (!['approval','filed'].includes(file(cid).status)) await setf(cid, { status:'approval' }); refresh(1); } }
+  else if (id === 'impf'){ const f = t.files[0]; if (f) $('#imp').value = await f.text(); } else if (id === 'fname'){ const n = t.value.trim(); if (n.length > 1 && await run(() => D.firmSave(S.firm.id, { name:n }), 'Saved')) S.firm.name = n; }
+  else if (d.price){ const s = { ...(S.firm.settings || {}), prices:{ ...prices(), [d.price]:Math.max(0, num(t.value)) } }; if (await run(() => D.firmSave(S.firm.id, { settings:s }), 'Saved')) S.firm.settings = s; } });
+document.addEventListener('input', e => { if (e.target.id === 'q'){ q = e.target.value; rows(); } if (e.target.id === 'find'){ const t = e.target.value.trim().toLowerCase(), h = $('#hits'), l = t ? S.files.filter(f => (f.client_name + ' ' + f.client_email).toLowerCase().includes(t)).sort((a, b) => b.year - a.year).slice(0, 8) : []; h.hidden = !t; h.innerHTML = l.map((f, i) => `<button data-c="${f.id}" class="${i ? '' : 'on'}"><b>${esc(f.client_name)}</b><span class="mute sm">${f.year}, ${SL[f.status]}</span></button>`).join('') || '<p class="mute" style="padding:12px">No client by that name.</p>'; } });
+document.addEventListener('keydown', e => { if (e.key === '/' && !typing() && $('#find')){ e.preventDefault(); $('#find').focus(); } if (e.target.id === 'find'){ if (e.key === 'Enter'){ const b = $('#hits button'); if (b){ b.click(); e.target.value = ''; e.target.blur(); } } if (e.key === 'Escape'){ e.target.value = ''; $('#hits').hidden = true; e.target.blur(); } } if (e.key === 'Enter' && e.target.id === 'pw') A.in(); });
+let drag = ''; document.addEventListener('dragstart', e => { const c = e.target.closest && e.target.closest('.card'); if (c){ drag = c.dataset.c; e.dataTransfer.setData('text/plain', drag); } }); document.addEventListener('dragover', e => { const c = e.target.closest && e.target.closest('.col'); if (c && drag){ e.preventDefault(); $$('.col.over').forEach(x => x !== c && x.classList.remove('over')); c.classList.add('over'); } }); document.addEventListener('drop', async e => { const c = e.target.closest && e.target.closest('.col'); if (c && drag){ e.preventDefault(); const id = drag; drag = ''; await stage(id, c.dataset.col); rows(); } }); document.addEventListener('dragend', () => { drag = ''; $$('.col.over').forEach(x => x.classList.remove('over')); });
+addEventListener('hashchange', () => route()); $('#dlg').addEventListener('click', e => { if (e.target.id === 'dlg') shut(); });
+(async () => { mode = pref('mode') || 'list'; if (window.TK_ARTIFACT) return demoOn(); vAuth(); try { const u = await D.start(); if (u) await enter(); } catch(e){ vAuth('', e.message); } })();
+}
+
+</script>
+
+</body>
+</html>

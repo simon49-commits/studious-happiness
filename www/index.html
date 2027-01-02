@@ -16,7 +16,10 @@ window.ensureZip = async () => { if (!window.JSZip) await loadScript('jszip.min.
 </script>
 <script src="forms.js"></script>
 <script src="estimate.js"></script>
+<script src="core.js"></script>
 <script src="cloud.js"></script>
+<script src="share.js"></script>
+<script src="extras.js"></script>
 <script>
 /* App shim: TaxKeep's export asks for a "downloads" capability. In the Android app,
    that is provided by saving the ZIP to the app's cache and opening Android's share sheet. */
@@ -68,7 +71,8 @@ h2{font-size:20px;margin:10px 4px 12px}
 h3{font-size:15px;margin:0 0 8px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.stat .n{font-size:22px;font-weight:700}
+.grid2>*{min-width:0}
+.stat .n{font-size:clamp(16px,5.2vw,22px);font-weight:700}
 .stat .l{font-size:12px;color:var(--muted)}
 .muted{color:var(--muted)}
 .small{font-size:13px}
@@ -158,6 +162,9 @@ header{padding-top:max(16px,env(safe-area-inset-top))}
 .map{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;align-items:center}
 .preview-t{font-size:12px;width:100%;border-collapse:collapse;table-layout:fixed}
 .preview-t td{padding:4px 2px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill.lv-bad{background:var(--badbg);color:var(--bad)}.pill.lv-warn{background:var(--warnbg);color:var(--warn)}
+.trk{display:flex;margin:14px 0 16px}.trk div{flex:1;text-align:center;font-size:12px;color:var(--muted);position:relative}.trk i{display:block;width:16px;height:16px;border-radius:50%;background:var(--line);margin:0 auto 5px;position:relative;z-index:1}.trk div+div::before{content:"";position:absolute;top:7px;right:50%;width:100%;height:2px;background:var(--line)}.trk .on{color:var(--ink);font-weight:600}.trk .on i,.trk .on+.on::before{background:var(--brand)!important}
+.msgs{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow:auto}.msg{max-width:84%;background:var(--bg);border-radius:14px;padding:8px 12px;white-space:pre-wrap;overflow-wrap:anywhere}.msg.me{align-self:flex-end;background:var(--brand);color:var(--onbrand)}.msg small{display:block;opacity:.8;font-size:12px}
 /* ---- lock screen ---- */
 #lockScreen{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;align-items:center;justify-content:center;padding:24px}
 .lk-in{width:100%;max-width:320px;text-align:center}
@@ -378,7 +385,7 @@ function extFor(f){ const m = { 'image/jpeg':'jpg','image/png':'png','image/webp
 
 /* ---------------- app state ---------------- */
 function defaultState(){
-  return { v:1, profile:{ name:'', year:new Date().getFullYear(), selfEmployed:false, province:'MB', kinds:{} },
+  return { v:1, profile:{ name:'', year:new Date().getFullYear() - (new Date().getMonth() < 4 ? 1 : 0), selfEmployed:false, province:'MB', kinds:{} },
     answers:{}, docsDone:{}, room:{ rrspLimit:'', tfsaRoom:'', fhsaOpen:false, fhsaCarry:'', fhsaPrior:'', contribs:[] },
     income:[], mileage:[], totalKm:{}, setAsidePct:25, lastExport:0,
     reminders:{ on:false, deadlines:true, instalments:true, monthly:true }, onboarded:false, waitlist:{}, slips:[],
@@ -467,19 +474,12 @@ function alerts(){
   if (unanswered) out.push(['info', `Answer ${unanswered} quick question${unanswered > 1 ? 's' : ''} so we know which slips and receipts you need.`, 'checklist']);
   QUESTIONS.forEach(q => { if (q.cat && state.answers[q.id] === 'yes' && !rs.some(r => r.category === q.cat)) out.push(['warn', `You said yes to "${q.q.replace(/\?.*$/, '?')}" but haven't added any ${catLabel(q.cat).toLowerCase()} receipts yet.`, 'receipts']); });
   const R = room();
-  if (R.rr.set && R.rr.penal > 0) out.push(['bad', `RRSP: you're ${money(R.rr.over)} over your limit. CRA charges 1% a month on the amount over the $2,000 buffer.`, 'accounts']);
-  else if (R.rr.set && R.rr.over > 0) out.push(['warn', `RRSP: ${money(R.rr.over)} over your limit, still inside the $2,000 buffer. Don't add more.`, 'accounts']);
   if (R.tf.set && R.tf.over > 0) out.push(['bad', `TFSA: ${money(R.tf.over)} over your room. CRA charges 1% a month on the excess.`, 'accounts']);
   if (R.fh.open && R.fh.over > 0) out.push(['bad', `FHSA: ${money(R.fh.over)} over this year's participation room.`, 'accounts']);
   if (state.profile.selfEmployed){
     const n = nextInstalment(); out.push(['info', `Next CRA instalment date: ${n.toLocaleDateString('en-CA',{month:'long',day:'numeric',year:'numeric'})} (only if CRA asked you to pay instalments).`, 'income']);
-    if (!state.mileage.some(m => m.year === Y())) out.push(['warn', 'No business trips logged this year. CRA expects a mileage log to claim vehicle costs.', 'income']);
   }
-  yearSlips().filter(x => x.type === 'T4' && !num((x.boxes || {})['14'])).forEach(x => out.unshift(['bad', `Your T4${x.issuer ? ' from ' + x.issuer : ''} has no employment income (box 14). Add it so your estimate is right.`, 'checklist']));
-  const mo = new Date().getMonth();
-  if (mo >= 1 && mo <= 3 && Y() === new Date().getFullYear() - 1){ const miss = reqDocs().filter(d => TaxKeepForms.DOC_SLIPS[d.key] && !state.docsDone[d.key]); if (miss.length) out.push(['warn', `Still missing for ${Y()}: ${miss.map(d => d.label).join(', ')}.`, 'checklist']); }
-  if (isSelf() && !state.gst.registered){ const k = gigKind(); if (has('gig') && k.ride) out.push(['bad', 'Rideshare income: you must be registered for GST/HST from your first fare.', 'income']); else if (last4qIncome() >= 30000) out.push(['bad', `${money(last4qIncome())} of business income in 12 months: you're over the $30,000 GST/HST limit and must register.`, 'income']); }
-  if (!cloudUser() && store && store.kind !== 'cloud' && receipts.length && (!state.lastExport || Date.now() - state.lastExport > 60 * 864e5)) out.push(['warn', 'Your records live only on this device. Export a backup copy so a lost phone doesn’t mean lost receipts.', 'more']);
+  if (!cloudUser() && store && store.kind !== 'cloud' && receipts.length && (!state.lastExport || Date.now() - state.lastExport > 60 * 864e5)) out.push(['warn', 'Your records are only on this phone. Turn on backup so you can\'t lose them.', 'more']);
   if (store && store.kind === 'memory') out.push(['bad', 'This device blocked on-device storage, so nothing will be kept after you close the app.', 'more']);
   return out;
 }
@@ -496,8 +496,8 @@ const ICONS = {
 function renderTabs(){
   const list = [['home','Home'],['receipts','Receipts'],['income','Income'],['checklist','Tax forms'],['more','More']];
   if (tab === 'business') tab = 'income';
-  if (tab !== 'accounts' && !list.some(t => t[0] === tab)) tab = 'home';
-  const on = tab === 'accounts' ? 'more' : tab;
+  if (!TKX.parent[tab] && !list.some(t => t[0] === tab)) tab = 'home';
+  const on = TKX.parent[tab] || tab;
   $('#tabs').innerHTML = list.map(([k, l]) => `<button data-tab="${k}" class="${on === k ? 'on' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>${l}</button>`).join('');
 }
 function render(){
@@ -506,14 +506,14 @@ function render(){
   const plus = $('#plus'); if (plus) plus.hidden = !['home','receipts','income','checklist'].includes(tab);
   renderTabs();
   const v = $('#view');
-  v.innerHTML = ({ home:vHome, receipts:vReceipts, income:vIncome, checklist:vForms, accounts:vAccounts, business:vIncome, more:vMore }[tab] || vHome)();
+  v.innerHTML = ({ home:vHome, receipts:vReceipts, income:vIncome, checklist:vForms, accounts:vAccounts, business:vIncome, more:vMore, ...TKX.views }[tab] || vHome)();
   if (tab === 'receipts' || (tab === 'checklist' && formsSeg === 'slips')) loadThumbs();
 }
 function yearPicker(){
   const y = new Date().getFullYear(), ys = [y - 6, y - 5, y - 4, y - 3, y - 2, y - 1, y].filter(x => x >= y - 6);
   return `<select data-act="year" style="width:auto;padding:6px 10px">${ys.map(x => `<option ${x === Y() ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
 }
-let showAllAlerts = false, moreSec = '';
+let moreSec = '';
 const IC = {
   cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   slip:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h3M13 12h3M8 16h3M13 16h3"/>',
@@ -533,7 +533,7 @@ function nextStep(){
   if (season && missSlip) return { t:`Add your ${missSlip.label.replace(/ \(.*\)$/, '')}`, b:'Slips arrive by the end of February. Snap it when it comes and TaxKeep reads the boxes.', l:'Add slip', a:'addSlip' };
   if (!yearReceipts().length) return { t:'Snap your first receipt', b:'Pharmacy, dental, daycare, donations' + (isSelf() ? ', business costs' : '') + '. Snap it when you pay, then forget about it.', l:'Snap a receipt', a:'add' };
   if (!cloudUser() && (receipts.length || state.slips.length)) return { t:'Turn on backup', b:'Your records are only on this phone. Sign in once and TaxKeep backs them up for you, privately, in Canada.', l:'Turn on backup', a:'goBackup' };
-  if (season || (docs.length && docs.every(d => state.docsDone[d.key]))) return { t:'Send your package to your preparer', b:'Every receipt, slip and worksheet in one file.', l:'Send package', a:'export' };
+  if (season || (docs.length && docs.every(d => state.docsDone[d.key]))) return { t:'Send your package to your preparer', b:'Every receipt, slip and worksheet in one file.', l:'Send package', a:'goPreparer' };
   if (!cloudUser() && (!state.lastExport || Date.now() - state.lastExport > 60 * 864e5)) return { t:'Save a backup copy', b:'Your records are only on this phone. Save a copy to Drive or email it to yourself.', l:'Save a copy', a:'export' };
   return { t:'You\'re on track', b:'Keep snapping receipts as you go. TaxKeep reminds you when slips are due.', l:'Add something', a:'addMenu' };
 }
@@ -566,25 +566,24 @@ function addMenu(){
 }
 function vHome(){
   const rs = yearReceipts(), docs = reqDocs(), done = docs.filter(d => state.docsDone[d.key]).length, R = room();
-  const order = { bad:0, warn:1, info:2 }, al = alerts().sort((a, b) => order[a[0]] - order[b[0]]);
-  const shown = showAllAlerts ? al : al.slice(0, 2);
   const name = state.profile.name ? `, ${esc(state.profile.name)}` : '';
   const ns = nextStep(), e = runEstimate();
   const row = (go, ic, l, sub, val) => `<div class="mrow" ${go}><div class="ic">${svg(ic)}</div><div class="grow"><b>${l}</b><span>${sub}</span></div><div class="val">${val}</div><div class="chev">›</div></div>`;
   return `
-  <h2 style="margin-top:4px">Hi${name} 👋</h2>
+  <h2 style="margin-top:4px">Hi${name}</h2>
+  ${TKX.homePro()}
   <div class="next"><div class="k">Next step</div><h3>${esc(ns.t)}</h3><p>${esc(ns.b)}</p>
     ${docs.length ? `<div class="small muted">${done} of ${docs.length} documents gathered</div><div class="bar"><i style="width:${Math.round(100 * done / docs.length)}%"></i></div>` : ''}
     <button class="btn" data-act="${ns.a}">${esc(ns.l)}</button></div>
   ${e && !e.empty ? `<div class="est ${e.result < 0 ? 'owe' : ''}" data-act="goEst"><div class="sm">${e.result >= 0 ? 'Estimated refund' : 'Estimated balance owing'} for ${Y()}</div><div class="big">${money(Math.abs(e.result))}</div><div class="sm">${e.provIncluded ? '' : 'Federal only · '}Tap to see how it adds up</div></div>` : ''}
+  ${TKX.homeBills()}
   <div class="card" style="padding:4px 14px"><h3 style="margin:10px 0 2px">Your ${Y()}</h3>
     ${row('data-tab="receipts"', 'receipts', 'Receipts', `${rs.length} saved`, money(sum(rs.map(r => r.amount))))}
     ${row('data-act="goSlips"', 'slip', 'Tax slips', docs.length ? `${done} of ${docs.length} documents` : 'T4, T5 and more', String(yearSlips().length))}
     ${row('data-tab="income"', 'income', 'Income', yearSlips().length ? 'From your slips and entries' : (isSelf() ? 'Pay, payouts and business' : 'Pay and other income'), money(e && !e.empty ? e.income : sum(state.income.filter(x => x.year === Y()).map(x => x.amount))))}
     ${row('data-tab="accounts"', 'accounts', 'RRSP, TFSA & FHSA', R.rr.set ? 'RRSP room left' : 'Track your room', R.rr.set ? money(R.rr.left) : '')}
   </div>
-  ${al.length ? `<div class="card"><h3>Heads up</h3>${shown.map(([k, t, go]) => `<div class="alert ${k}" data-tab="${go}" style="cursor:pointer">${esc(t)}</div>`).join('')}
-    ${al.length > 2 ? `<button class="btn ghost" data-act="allAlerts">${showAllAlerts ? 'Show less' : `See all ${al.length}`}</button>` : ''}</div>` : ''}
+  ${TKX.homeCheck()}
   <p class="disc">TaxKeep organizes your records. It doesn't give tax advice; confirm with your preparer.</p>`;
 }
 function vReceipts(){
@@ -592,7 +591,7 @@ function vReceipts(){
   let rs = yearReceipts(); const used = new Set(rs.map(r => r.category));
   if (filter !== 'all') rs = rs.filter(r => r.category === filter);
   return `
-  <h2>Receipts</h2>
+  <div class="row between"><h2>Receipts</h2><button class="btn ghost" data-act="goTab" data-to="find">Search</button></div>
   <div class="chips"><button class="chip ${filter === 'all' ? 'on' : ''}" data-filter="all">All</button>${cats.filter(c => used.has(c[0])).map(([k, l]) => `<button class="chip ${filter === k ? 'on' : ''}" data-filter="${k}">${esc(l)}</button>`).join('')}</div>
   <div class="card list">${rs.length ? rs.map(r => `
     <div class="item" data-open="${r.id}">
@@ -648,8 +647,7 @@ function vWorksheets(){
 let _memo = {};
 function worksheetSections(){
   if (_memo.ws) return _memo.ws;
-  return _memo.ws = TaxKeepForms.build({ year:Y(), slips:state.slips, receipts, income:state.income, contribs:state.room.contribs, selfEmployed:state.profile.selfEmployed,
-    province:state.profile.province, totalKm:state.totalKm, mileage:state.mileage, catLabel, gst: isSelf() ? state.gst : null, homeOffice:state.homeOffice, inventory:(state.inventory || {})[Y()] });
+  return _memo.ws = TaxKeepCore.sections(TKX.data());
 }
 function worksheetPdf(){ return packagePdf(); }
 async function saveWorksheets(){
@@ -658,59 +656,16 @@ async function saveWorksheets(){
   catch(e){ toast(e && e.code === 'declined' ? 'Cancelled' : 'Could not make the PDF: ' + (e && (e.message || e.code) || 'error')); }
 }
 /* ---------------- refund estimate ---------------- */
-function slipSum(type, box){ return sum(yearSlips().filter(s => s.type === type).map(s => (s.boxes || {})[box])); }
-function hasSlip(...types){ return yearSlips().some(s => types.includes(s.type)); }
-function spouseClaims(kind, myNet){
-  const h = state.household; if (!h.spouse || h.spouseNet === '') return false;
-  if (kind === 'medical'){ if (h.medicalBy === 'me') return false; if (h.medicalBy === 'spouse') return true; }
-  return num(h.spouseNet) < myNet; // medical (auto) and child care go to the lower-income spouse
-}
-function estimateInputs(secs){
-  secs = secs || worksheetSections();
-  const row = (id, line) => { const sc = secs.find(x => x.id === id); const r = sc && (sc.rows || []).find(x => x.line === line); return r ? num(r.amount) : 0; };
-  const yi = state.income.filter(x => x.year === Y()), logged = t => sum(yi.filter(x => x.type === t).map(x => x.amount));
-  const t2125 = secs.find(x => x.id === 't2125');
-  const selfNet = t2125 ? row('t2125', '9946') : slipSum('T4A', '020') + slipSum('T4A', '048');
-  const rrspLimit = state.room.rrspLimit !== '' ? num(state.room.rrspLimit) : Infinity;
-  const noa = state.noa && state.noa.forYear === Y() ? state.noa : {};
-  return {
-    year: Y(), province: state.profile.province, selfNet,
-    emp: { income: hasSlip('T4') ? slipSum('T4', '14') : logged('employment'), cpp: slipSum('T4', '16'), cpp2: slipSum('T4', '16A'), ei: slipSum('T4', '18') },
-    other: { pension: slipSum('T4A', '016') + slipSum('T4A', '024'), oas: slipSum('T4AOAS', '18'), cppBen: slipSum('T4AP', '20'),
-      ei: slipSum('T4E', '14') + (hasSlip('T4E', 'T4AP', 'T4AOAS', 'T4A') ? 0 : logged('benefits')),
-      interest: slipSum('T5', '13') + (hasSlip('T5', 'T3') ? 0 : logged('invest')),
-      eligDivTaxable: slipSum('T5', '25') + slipSum('T3', '50'), otherDivTaxable: slipSum('T5', '11') + slipSum('T3', '32'),
-      capGains: slipSum('T5', '18') + slipSum('T3', '21'), rrspIncome: slipSum('T4RSP', '16') + slipSum('T4RSP', '22'),
-      other: slipSum('T4A', '018') + slipSum('T4A', '028') + slipSum('T3', '26') + logged('other'),
-      scholarship: hasSlip('T2202') ? 0 : Math.max(0, slipSum('T4A', '105') - 500), rental: logged('rental'),
-      wcb: slipSum('T5007', '10'), social: slipSum('T5007', '11') },
-    deductions: { rpp: row('deductions', '20700'), rrsp: Math.min(row('deductions', '20800'), rrspLimit), fhsa: row('deductions', '20805'), dues: row('deductions', '21200'),
-      childcare: row('deductions', '21400'), moving: row('deductions', '21900'), employmentExp: row('deductions', '22900') },
-    credits: { medical: row('credits', '33099'), donations: row('credits', '34900'), tuition: row('credits', '32300'), tuitionCarry: num(noa.tuitionCarry), accessibility: row('credits', '31285') },
-    taxPaid: sum(((secs.find(x => x.id === 'tax') || {}).rows || []).map(r => r.amount))
-  };
-}
 function runEstimate(){
   if ('est' in _memo) return _memo.est;
   return _memo.est = runEstimate0();
 }
-function runEstimate0(){
-  if (!window.TaxKeepEstimate) return null;
-  const secs = worksheetSections(), x = estimateInputs(secs);
-  let e = TaxKeepEstimate.estimate(x); const moved = [];
-  // Household: medical and child care are usually better on the lower-income spouse's return.
-  if (x.credits.medical && spouseClaims('medical', e.net)){ moved.push(['Medical expenses', x.credits.medical]); x.credits.medical = 0; }
-  if (x.deductions.childcare && spouseClaims('childcare', e.net)){ moved.push(['Child care', x.deductions.childcare]); x.deductions.childcare = 0; }
-  if (moved.length) e = TaxKeepEstimate.estimate(x);
-  e.moved = moved; e.inputs = x;
-  e.empty = e.income <= 0; // no income entered yet: a refund of all tax deducted would be misleading
-  return e;
-}
+const runEstimate0 = () => window.TaxKeepEstimate ? TaxKeepCore.estimate(TKX.data(), worksheetSections()) : null;
 function estimateSection(){
   const e = runEstimate(); if (!e || e.empty) return [];
-  return [{ id:'estimate', title:'Refund estimate (planning only)', form:`Federal${e.provIncluded ? ' + Manitoba' : ''} tax, ${e.year} rates`,
+  return [{ id:'estimate', title:'Refund estimate (planning only)', form:`Federal${e.provIncluded ? ' + ' + e.provName : ''} tax, ${e.year} rates`,
     rows: e.steps.map(([l, v]) => ({ line:'', label:l, amount:v, src:'' })).concat([{ line:'', label: e.result >= 0 ? 'Estimated refund' : 'Estimated balance owing', amount: Math.abs(e.result), src:'', strong:true }]),
-    notes:['Leaves out refundable credits (Canada Workers Benefit, Manitoba credits), the GST/HST credit and Canada Child Benefit.'], empty:false }];
+    notes:['Leaves out refundable credits (Canada Workers Benefit, provincial credits), the GST/HST credit and Canada Child Benefit.'], empty:false }];
 }
 function vEstimate(){
   const e = runEstimate();
@@ -729,13 +684,14 @@ function vEstimate(){
   if (state.profile.selfEmployed && e.seCpp > 0) tips.push(`Self-employed: ${money(e.seCpp)} of this is CPP on your business income (you pay both halves).`);
   return `
   <div class="est ${e.result < 0 ? 'owe' : ''}"><div class="sm">${e.result >= 0 ? 'Estimated refund' : 'Estimated balance owing'} for ${Y()}</div><div class="big">${money(Math.abs(e.result))}</div>
-    <div class="sm">${e.provIncluded ? 'Federal + Manitoba' : 'Federal only'} · ${e.year} rates${e.yearNote ? ' (' + esc(e.yearNote) + ')' : ''}</div></div>
+    <div class="sm">${e.provIncluded ? 'Federal + ' + esc(e.provName) : 'Federal only'} · ${e.year} rates${e.yearNote ? ' (' + esc(e.yearNote) + ')' : ''}</div></div>
   ${!e.provIncluded ? `<div class="alert warn">Provincial tax for ${esc(state.profile.province)} isn't in TaxKeep yet, so this shows federal tax only. Your real result will be lower.</div>` : ''}
   <div class="card"><h3>How it adds up</h3><table class="wt">${e.steps.map(([l, v]) => `<tr><td>${esc(l)}</td><td class="am">${v < 0 ? '−' + money(-v) : money(v)}</td></tr>`).join('')}
     <tr class="strong"><td>${e.result >= 0 ? 'Refund' : 'Balance owing'}</td><td class="am">${money(Math.abs(e.result))}</td></tr></table>
     ${e.moved.length ? `<p class="small muted" style="margin:8px 0 0">Left for ${esc(state.household.spouseName || 'your spouse')}'s return: ${e.moved.map(m => esc(m[0]) + ' ' + money(m[1])).join(', ')}.</p>` : ''}</div>
+  <div class="mrow card" data-act="goTab" data-to="whatif" style="margin-bottom:12px"><div class="ic">${svg('tool')}</div><div class="grow"><b>What if?</b><span>See how an RRSP, donation or extra income changes this</span></div><div class="chev">›</div></div>
   ${tips.length ? `<div class="card"><h3>Ways to keep more</h3>${tips.map(t => `<div class="alert info">${t}</div>`).join('')}</div>` : ''}
-  <p class="disc">An estimate from what's in TaxKeep, for planning. It leaves out refundable credits (Canada Workers Benefit, Manitoba credits), the GST/HST credit and child benefits, and anything not entered. Your preparer's return is the real number.</p>`;
+  <p class="disc">An estimate from what's in TaxKeep, for planning. It leaves out refundable credits (Canada Workers Benefit, provincial credits), the GST/HST credit and child benefits, and anything not entered. Your preparer's return is the real number.</p>`;
 }
 function vChecklist(){
   const docs = reqDocs(), answered = QUESTIONS.filter(q => state.answers[q.id]).length;
@@ -819,7 +775,7 @@ function gstCard(){
     ${!g.registered && k.ride ? '<div class="alert bad">Rideshare drivers must register for GST/HST from their first fare. The $30,000 small-supplier limit doesn\'t apply to rideshare.</div>' : ''}
     ${!g.registered && !k.ride && last4qIncome() >= 25000 ? `<div class="alert warn">${money(last4qIncome())} in the last 12 months. Once you pass $30,000 in four quarters in a row you must register for GST/HST.</div>` : ''}
     <div class="toggle"><span>I'm registered for GST/HST</span><input type="checkbox" data-gst="registered" ${g.registered ? 'checked' : ''}></div>
-    ${g.registered ? `<label class="f">How often do you file?</label><select data-gst="freq"><option value="annual" ${g.freq === 'annual' ? 'selected' : ''}>Once a year</option><option value="quarterly" ${g.freq === 'quarterly' ? 'selected' : ''}>Every quarter</option></select>
+    ${g.registered ? `<label class="f">GST/HST number (goes on your invoices)</label><input type="text" data-gst="number" value="${esc(g.number || '')}" placeholder="123456789 RT0001"><label class="f">How often do you file?</label><select data-gst="freq"><option value="annual" ${g.freq === 'annual' ? 'selected' : ''}>Once a year</option><option value="quarterly" ${g.freq === 'quarterly' ? 'selected' : ''}>Every quarter</option></select>
       ${net ? `<p style="margin:10px 0 4px">${net.amount >= 0 ? 'Owing' : 'Refund'} for ${Y()} so far: <b>${money(Math.abs(net.amount))}</b></p>` : ''}
       <button class="btn sec" data-act="goGst">See the GST/HST worksheet</button>` : '<p class="small muted">Turn this on if you have a GST/HST number. TaxKeep then works out your return from your income and receipts.</p>'}
   </div>`;
@@ -844,6 +800,7 @@ function vBusinessParts(){
     <p class="small muted" style="margin:12px 0 4px">Sell goods? Enter your stock value so TaxKeep can work out cost of goods sold.</p>
     <div class="grid2"><div><label class="f">Inventory on Jan 1 ($)</label><input type="number" inputmode="decimal" data-inv="open" value="${esc(((state.inventory || {})[Y()] || {}).open || '')}" placeholder="0.00"></div>
     <div><label class="f">Inventory on Dec 31 ($)</label><input type="number" inputmode="decimal" data-inv="close" value="${esc(((state.inventory || {})[Y()] || {}).close || '')}" placeholder="0.00"></div></div></div>` : ''}
+  ${TKX.invoiceCard()}
   ${gstCard()}
   <div class="card"><div class="row between"><h3>Mileage log</h3><button class="btn sec" data-act="addTrip">+ Trip</button></div>
     <label class="f">Total km driven in ${Y()} (odometer end minus start)</label>
@@ -869,7 +826,7 @@ function scheduleBackup(){ if (!cloudUser() || state.cloudAuto === false) return
 async function runBackup(manual){
   if (!cloudUser() || backupBusy) return; backupBusy = true; backupMsg = 'Backing up…'; if (tab === 'more' && moreSec === 'backup') render();
   try {
-    const r = await TaxKeepCloud.backup({ state, receipts, getFile: id => store.getFile(id), fileIds: fileIds(), version: '1.9',
+    const r = await TaxKeepCloud.backup({ state, receipts, getFile: id => store.getFile(id), fileIds: fileIds(), version: '2.0',
       onProgress: (d, n) => { backupMsg = `Uploading photos… ${d} of ${n}`; const el = document.getElementById('bkMsg'); if (el) el.textContent = backupMsg; } });
     backupMsg = ''; if (manual) toast(r.uploaded ? `Backed up (${r.uploaded} new photo${r.uploaded > 1 ? 's' : ''})` : 'Backed up');
   } catch(e){ backupMsg = 'Backup failed: ' + e.message; if (manual) toast(backupMsg); }
@@ -895,7 +852,7 @@ async function cloudAuth(create){
     if (create){ const r = await TaxKeepCloud.signUp(email, pw);
       if (r.needsConfirm){ backupMsg = `We sent a link to ${email}. Tap it to confirm, then come back and sign in.`; render(); return; } }
     else await TaxKeepCloud.signIn(email, pw);
-    backupMsg = ''; toast('Signed in');
+    backupMsg = ''; toast('Signed in'); TKX.sync();
     const local = receipts.length + state.slips.length + state.income.length, cloud = await TaxKeepCloud.info().catch(() => null);
     if (cloud && !local) runRestore();
     else if (cloud && local) { render(); toast('A backup already exists. Use "Restore" to bring it back, or "Back up now" to replace it.'); }
@@ -915,7 +872,7 @@ function vBackup(){
     <label class="f">Password</label><input type="password" id="cPw" autocomplete="current-password" placeholder="At least 8 characters" style="width:100%;padding:10px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg)">
     <div class="row" style="margin-top:14px"><button class="btn sec" style="flex:1" data-act="cSignUp">Create account</button><button class="btn" style="flex:1" data-act="cSignIn">Sign in</button></div>
     <button class="btn ghost block" data-act="cForgot" style="margin-top:6px">Forgot password?</button></div>
-    <p class="disc">Only you can see your backup. TaxKeep's database rules block everyone else, including other users.</p>`;
+    <p class="disc">Only you can see your backup. Your preparer can't see it either, only what you send them.</p>`;
   const n = TaxKeepCloud.pending(fileIds());
   return `<div class="card"><h3>Backup is on</h3>
     <p class="small muted" style="margin-top:0">Signed in as <b>${esc(u.email)}</b></p>
@@ -961,7 +918,6 @@ function vMore(){
     <button class="btn block" data-act="export" ${dl ? '' : 'disabled'}>Save or send ${Y()} package (.zip)</button>
     ${dl ? '' : '<p class="small muted" style="margin-top:6px">Export isn\'t available on this device.</p>'}
     ${state.lastExport ? `<p class="small muted" style="margin-top:6px">Last exported ${new Date(state.lastExport).toLocaleDateString('en-CA')}</p>` : ''}
-    <p class="small muted">Preparer share links come in the full app.</p>
   </div>`,
     security: () => `
   <div class="card"><h3>Security</h3>
@@ -990,8 +946,9 @@ function vMore(){
   const kinds = KINDS.filter(([k]) => has(k)).map(k => k[1]);
   return `<h2>More</h2>
   <div class="card" style="padding:4px 14px">
+    ${row('', 'user', 'My preparer', TKX.todo() ? `<b style="color:var(--brand)">${TKX.todo()} new</b>` : 'Send your package, messages and your return', 'data-act="goTab" data-to="preparer"')}
     ${row('backup', 'cloud', 'Backup', cloudUser() ? 'On · ' + backupAgo() : 'Off · records are only on this phone')}
-    ${row('export', 'down', 'Send to your preparer', 'Save or share your ' + Y() + ' package')}
+    ${row('export', 'down', 'Save your package', 'One ZIP for ' + Y() + ', to email or keep')}
     ${row('', 'accounts', 'RRSP, TFSA & FHSA', 'Contribution room and limits', 'data-tab="accounts"')}
   </div>
   <div class="card" style="padding:4px 14px">
@@ -1032,6 +989,7 @@ function receiptForm(r){
     ${whoOptions().length > 1 ? `<label class="f">Whose expense?</label><select id="fWho">${whoOptions().map(([k, l]) => `<option value="${esc(k)}" ${r && r.who === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : ''}
     ${state.gst.registered ? `<div id="fGstRow"><label class="f">GST/HST on this receipt ($, optional)</label><input type="number" inputmode="decimal" step="0.01" id="fGst" value="${r && r.gst != null ? esc(r.gst) : ''}" placeholder="Leave blank and TaxKeep estimates it"></div>` : ''}
     <label class="f">Note (optional)</label><textarea id="fNote" placeholder="Who it was for, what it covered…">${esc(r ? r.note : '')}</textarea>
+    <div class="toggle"><span>I pay this every month<br><span class="small muted">TaxKeep asks you each month, then adds it</span></span><input type="checkbox" id="fRep" ${TKX.isRep(r) ? 'checked' : ''}></div>
     <div class="row" style="margin-top:14px">${r ? `<button class="btn danger" data-delreceipt="${r.id}">Delete</button>` : ''}<button class="btn sec" style="flex:1" data-act="close">Cancel</button><button class="btn" style="flex:1" id="saveR">Save</button></div>`);
   const fi = $('#fileIn');
   if (fi) fi.onchange = async () => {
@@ -1062,6 +1020,7 @@ function receiptForm(r){
     try {
       if (pendingFile){ await store.putFile(m.id, pendingFile); m.fileAt = Date.now(); m.hasFile = true; m.fileType = pendingFile.type; m.fileName = pendingFile.name; }
       await store.putReceipt(m);
+      if ($('#fRep') && $('#fRep').checked !== TKX.isRep(m)) TKX.setRepeat(m, $('#fRep').checked);
       receipts = receipts.filter(x => x.id !== m.id).concat(m).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
       closeSheet(); toast('Saved'); render();
     } catch(e){ $('#saveR').disabled = false; toast('Could not save: ' + (e && (e.message || e.code) || 'error')); }
@@ -1735,7 +1694,7 @@ document.addEventListener('click', async e => {
   if (d.tab && t.tagName !== 'SELECT'){ if (t.closest('.alert') && d.tab === 'more') moreSec = 'export'; else if (d.tab === 'more') moreSec = ''; tab = d.tab; filter = 'all'; render(); window.scrollTo(0, 0); return; }
   if (d.filter){ filter = d.filter; render(); return; }
   if (d.seg){ formsSeg = d.seg; render(); return; }
-  if (d.msec){ moreSec = d.msec; render(); window.scrollTo(0, 0); return; }
+  if (d.msec){ tab = 'more'; moreSec = d.msec; render(); window.scrollTo(0, 0); return; }
   if (d.year){ state.profile.year = Number(d.year); persist(); tab = 'home'; render(); window.scrollTo(0, 0); return; }
   if (d.slip){ openSlip(d.slip); return; }
   if (d.open){ openReceipt(d.open); return; }
@@ -1767,9 +1726,9 @@ document.addEventListener('click', async e => {
     case 'cForgot': cloudForgot(); break;
     case 'cBackup': runBackup(true); break;
     case 'cRestore': confirmSheet('Restore from backup?', 'Everything on this phone will be replaced with your last backup.', 'Restore', () => runRestore()); break;
-    case 'cSignOut': confirmSheet('Sign out?', 'Your records stay on this phone. Backup stops until you sign in again.', 'Sign out', async () => { await TaxKeepCloud.signOut(); render(); }); break;
-    case 'cDelete': confirmSheet('Delete your cloud backup?', 'This deletes your account and every backed-up record and photo from the cloud. It can\'t be undone. Records on this phone stay.', 'Delete forever', async () => { try { await TaxKeepCloud.deleteAll(); toast('Cloud backup deleted'); } catch(e){ toast(e.message); } render(); }); break;
-    case 'allAlerts': showAllAlerts = !showAllAlerts; render(); break;
+    case 'cSignOut': confirmSheet('Sign out?', 'Your records stay on this phone. Backup stops until you sign in again.', 'Sign out', async () => { await TaxKeepCloud.signOut(); await TKX.sync(); render(); }); break;
+    case 'cDelete': confirmSheet('Delete your cloud backup?', 'This deletes your account, every backed-up record and photo, and anything you shared with a preparer. It can\'t be undone. Records on this phone stay.', 'Delete forever', async () => { try { await TaxKeepCloud.deleteAll(); toast('Cloud backup deleted'); } catch(e){ toast(e.message); } render(); }); break;
+    case 'goPreparer': TKX.acts.goTab({ to:'preparer' }); break;
     case 'goAbout': tab = 'more'; moreSec = 'about'; render(); window.scrollTo(0, 0); break;
     case 'goQuestions': questionsSheet(); break;
     case 'goSlips': tab = 'checklist'; formsSeg = 'slips'; render(); window.scrollTo(0, 0); break;
@@ -1783,6 +1742,7 @@ document.addEventListener('click', async e => {
         { id:'date', label:'Date', type:'date', value:today() }, { id:'amount', label:'Amount ($)', type:'number', ph:'0.00' }],
       v => { if (!num(v.amount)){ toast('Enter an amount'); return false; } state.room.contribs.push({ id:newId(), year:Y(), acct:v.acct, type:v.type, date:v.date, amount:num(v.amount) }); }); break;
     case 'addIncome': incomeForm(null); break;
+    default: if (TKX.acts[d.act]) TKX.acts[d.act](d);
     case 'incomeAll': incomeShowAll = true; render(); break;
     case 'lockNow': if (window.TaxKeepLock) TaxKeepLock.lockNow(); break;
     case 'testRem': if (!window.TaxKeepReminders || !TaxKeepReminders.available()){ toast('Reminders work in the installed Android app.'); break; }
@@ -1831,7 +1791,7 @@ try { const AppP = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Ap
     if (document.getElementById('lockScreen') && document.getElementById('lockScreen').offsetParent) { AppP.exitApp(); return; }
     if ($('#modal').classList.contains('open')){ closeSheet(); return; }
     if (tab === 'more' && moreSec){ moreSec = ''; render(); return; }
-    if (tab === 'accounts'){ tab = 'more'; render(); return; }
+    if (TKX.parent[tab]){ tab = TKX.parent[tab]; render(); return; }
     if (tab !== 'home'){ tab = 'home'; render(); window.scrollTo(0, 0); return; }
     AppP.exitApp();
   });
@@ -1844,7 +1804,7 @@ try { const AppP = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Ap
   capUse('downloads').then(x => { dl = x; if (tab === 'more') render(); });
   // Cloud backup: restore the saved session, back up after receipt changes.
   ['putReceipt','deleteReceipt'].forEach(k => { const f = store[k]; store[k] = async x => { const r = await f(x); scheduleBackup(); return r; }; });
-  if (window.TaxKeepCloud){ TaxKeepCloud.onChange(() => render()); TaxKeepCloud.init().then(u => { render(); if (u) scheduleBackup(); }).catch(() => {}); }
+  if (window.TaxKeepCloud){ TaxKeepCloud.onChange(() => render()); TaxKeepCloud.init().then(u => { render(); if (u){ scheduleBackup(); TKX.sync(); } }).catch(() => {}); }
   if (cloudOK === null) makeCloudStore().then(c => { cloudOK = !!c; if (tab === 'more') render(); }).catch(() => { cloudOK = false; });
 })();
 </script>
