@@ -2,5 +2,9 @@
   "appId": "com.soloplay.taxkeep",
   "appName": "TaxKeep",
   "webDir": "www",
-  "android": { "backgroundColor": "#0A110F", "adjustMarginsForEdgeToEdge": "auto" }
+  "android": {
+    "backgroundColor": "#0A110F",
+    "adjustMarginsForEdgeToEdge": "auto",
+    "useLegacyBridge": true
+  }
 }

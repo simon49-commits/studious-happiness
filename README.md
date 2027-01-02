@@ -69,11 +69,21 @@ Export ZIP now holds one PDF (summary, income box by box and by entry/type/month
 
 ## TaxKeep Pro (preparers and firms)
 
-`pro/` is the web dashboard for tax preparers. `pro/build.sh` makes two single-file pages:
+`pro/` is the web dashboard for tax preparers. `pro/build.sh` makes:
 
-- `pro/dist/index.html`: the live dashboard (sign in, real clients). Host it anywhere that serves static pages.
+- `docs/pro/`: the live dashboard (sign in, real clients), served by GitHub Pages with the rest of `docs/`.
 - `pro/dist/demo.html`: a sample firm with made-up clients. Nothing leaves the browser.
 
 Database: run `supabase/setup.sql`, then `supabase/pro.sql`, in the Supabase SQL Editor. `pro.sql` holds the access rules: a firm sees only what a client sends, clients never see a firm's private notes or fees, and disconnecting deletes what was shared.
 
 `www/core.js` is shared by the app and the dashboard, so the worksheets, estimate and check-up always match.
+
+## Email (Brevo)
+
+- Sign-up and reset emails: Supabase > Authentication > Emails > SMTP settings, with Brevo's SMTP login. Site URL: `https://simon49-commits.github.io/studious-happiness/account.html`.
+- Alerts: `pro.sql` queues them and sends every couple of minutes once two Vault secrets exist, `brevo_key` and `brevo_sender`. Never commit their values.
+- Receipts by email: needs a domain. Deploy `supabase/functions/receipt-mail` (JWT check off, secrets `BREVO_KEY` and `HOOK_KEY`), point Brevo's inbound webhook at `/functions/v1/receipt-mail?k=<HOOK_KEY>`, then `insert into app_config values ('mail_domain','in.example.ca')`.
+
+## Mileage
+
+`www/drive.js` uses a foreground service between Start and Stop. Only distance and times are kept, never the route.

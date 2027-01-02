@@ -19,7 +19,10 @@ window.ensureZip = async () => { if (!window.JSZip) await loadScript('jszip.min.
 <script src="core.js"></script>
 <script src="cloud.js"></script>
 <script src="share.js"></script>
+<script src="drive.js"></script>
+<script src="pdfsign.js"></script>
 <script src="extras.js"></script>
+<script src="extras2.js"></script>
 <script>
 /* App shim: TaxKeep's export asks for a "downloads" capability. In the Android app,
    that is provided by saving the ZIP to the app's cache and opening Android's share sheet. */
@@ -421,7 +424,8 @@ async function loadAll(){
   receipts.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 }
 const Y = () => Number(state.profile.year);
-const yearReceipts = () => receipts.filter(r => (r.date || '').startsWith(String(Y())));
+const yearAll = () => receipts.filter(r => (r.date || '').startsWith(String(Y())));
+const yearReceipts = () => yearAll().filter(TKX.mine); // a receipt shared with a spouse counts on one return only
 const has = k => !!(state.profile.kinds || {})[k];
 const isSelf = () => has('gig') || has('business');
 function setKind(k, on){
@@ -571,7 +575,7 @@ function vHome(){
   const row = (go, ic, l, sub, val) => `<div class="mrow" ${go}><div class="ic">${svg(ic)}</div><div class="grow"><b>${l}</b><span>${sub}</span></div><div class="val">${val}</div><div class="chev">›</div></div>`;
   return `
   <h2 style="margin-top:4px">Hi${name}</h2>
-  ${TKX.homePro()}
+  ${TKX.homePro()}${TKX.homeInbox()}
   <div class="next"><div class="k">Next step</div><h3>${esc(ns.t)}</h3><p>${esc(ns.b)}</p>
     ${docs.length ? `<div class="small muted">${done} of ${docs.length} documents gathered</div><div class="bar"><i style="width:${Math.round(100 * done / docs.length)}%"></i></div>` : ''}
     <button class="btn" data-act="${ns.a}">${esc(ns.l)}</button></div>
@@ -588,15 +592,15 @@ function vHome(){
 }
 function vReceipts(){
   const cats = isSelf() ? [...PERSONAL, ...BUSINESS] : PERSONAL;
-  let rs = yearReceipts(); const used = new Set(rs.map(r => r.category));
+  let rs = yearAll(); const used = new Set(rs.map(r => r.category));
   if (filter !== 'all') rs = rs.filter(r => r.category === filter);
   return `
-  <div class="row between"><h2>Receipts</h2><button class="btn ghost" data-act="goTab" data-to="find">Search</button></div>
+  <div class="row between"><h2>Receipts</h2><span><button class="btn ghost" data-act="goTab" data-to="inbox">By email</button><button class="btn ghost" data-act="goTab" data-to="find">Search</button></span></div>
   <div class="chips"><button class="chip ${filter === 'all' ? 'on' : ''}" data-filter="all">All</button>${cats.filter(c => used.has(c[0])).map(([k, l]) => `<button class="chip ${filter === k ? 'on' : ''}" data-filter="${k}">${esc(l)}</button>`).join('')}</div>
   <div class="card list">${rs.length ? rs.map(r => `
     <div class="item" data-open="${r.id}">
       <div class="thumb" data-thumb="${r.hasFile && /^image/.test(r.fileType || '') ? r.id : ''}">${r.hasFile ? (/pdf/.test(r.fileType || '') ? 'PDF' : '') : '—'}</div>
-      <div class="grow"><div class="ell"><b>${esc(r.vendor || 'Receipt')}</b></div><div class="small muted ell">${esc(r.date)} · ${esc(catLabel(r.category))}</div></div>
+      <div class="grow"><div class="ell"><b>${esc(r.vendor || 'Receipt')}</b></div><div class="small muted ell">${esc(r.date)} · ${TKX.famTag(r)}${esc(catLabel(r.category))}</div></div>
       <div class="amt">${money(r.amount)}</div></div>`).join('') : `<div class="empty">No receipts ${filter === 'all' ? 'for ' + Y() : 'in this category'} yet.<br>Tap <b>+ Add receipt</b> to snap or upload one.</div>`}
   </div>
   <button class="btn ghost block" data-act="stmt" style="margin-bottom:8px">Find receipts in a bank statement</button>
@@ -689,6 +693,7 @@ function vEstimate(){
   <div class="card"><h3>How it adds up</h3><table class="wt">${e.steps.map(([l, v]) => `<tr><td>${esc(l)}</td><td class="am">${v < 0 ? '−' + money(-v) : money(v)}</td></tr>`).join('')}
     <tr class="strong"><td>${e.result >= 0 ? 'Refund' : 'Balance owing'}</td><td class="am">${money(Math.abs(e.result))}</td></tr></table>
     ${e.moved.length ? `<p class="small muted" style="margin:8px 0 0">Left for ${esc(state.household.spouseName || 'your spouse')}'s return: ${e.moved.map(m => esc(m[0]) + ' ' + money(m[1])).join(', ')}.</p>` : ''}</div>
+  <div class="mrow card" data-act="goTab" data-to="compare" style="margin-bottom:12px"><div class="ic">${svg('clock')}</div><div class="grow"><b>Beside last year</b><span>See what changed from ${Y() - 1}</span></div><div class="chev">›</div></div>
   <div class="mrow card" data-act="goTab" data-to="whatif" style="margin-bottom:12px"><div class="ic">${svg('tool')}</div><div class="grow"><b>What if?</b><span>See how an RRSP, donation or extra income changes this</span></div><div class="chev">›</div></div>
   ${tips.length ? `<div class="card"><h3>Ways to keep more</h3>${tips.map(t => `<div class="alert info">${t}</div>`).join('')}</div>` : ''}
   <p class="disc">An estimate from what's in TaxKeep, for planning. It leaves out refundable credits (Canada Workers Benefit, provincial credits), the GST/HST credit and child benefits, and anything not entered. Your preparer's return is the real number.</p>`;
@@ -803,6 +808,7 @@ function vBusinessParts(){
   ${TKX.invoiceCard()}
   ${gstCard()}
   <div class="card"><div class="row between"><h3>Mileage log</h3><button class="btn sec" data-act="addTrip">+ Trip</button></div>
+    <div id="drive">${TKX.driveCard()}</div>
     <label class="f">Total km driven in ${Y()} (odometer end minus start)</label>
     <input type="number" data-totalkm value="${esc(state.totalKm[Y()] || '')}" placeholder="e.g. 18000">
     <p class="small">Business km: <b>${B.bizKm.toLocaleString('en-CA')}</b>${B.usePct !== null ? ` · business use: <b>${Math.round(B.usePct * 100)}%</b> (applied to vehicle costs)` : ''}</p>
@@ -826,7 +832,7 @@ function scheduleBackup(){ if (!cloudUser() || state.cloudAuto === false) return
 async function runBackup(manual){
   if (!cloudUser() || backupBusy) return; backupBusy = true; backupMsg = 'Backing up…'; if (tab === 'more' && moreSec === 'backup') render();
   try {
-    const r = await TaxKeepCloud.backup({ state, receipts, getFile: id => store.getFile(id), fileIds: fileIds(), version: '2.0',
+    const r = await TaxKeepCloud.backup({ state, receipts, getFile: id => store.getFile(id), fileIds: fileIds(), version: '2.1',
       onProgress: (d, n) => { backupMsg = `Uploading photos… ${d} of ${n}`; const el = document.getElementById('bkMsg'); if (el) el.textContent = backupMsg; } });
     backupMsg = ''; if (manual) toast(r.uploaded ? `Backed up (${r.uploaded} new photo${r.uploaded > 1 ? 's' : ''})` : 'Backed up');
   } catch(e){ backupMsg = 'Backup failed: ' + e.message; if (manual) toast(backupMsg); }
@@ -852,7 +858,7 @@ async function cloudAuth(create){
     if (create){ const r = await TaxKeepCloud.signUp(email, pw);
       if (r.needsConfirm){ backupMsg = `We sent a link to ${email}. Tap it to confirm, then come back and sign in.`; render(); return; } }
     else await TaxKeepCloud.signIn(email, pw);
-    backupMsg = ''; toast('Signed in'); TKX.sync();
+    backupMsg = ''; toast('Signed in'); TKX.sync(); TKX.cloudIn();
     const local = receipts.length + state.slips.length + state.income.length, cloud = await TaxKeepCloud.info().catch(() => null);
     if (cloud && !local) runRestore();
     else if (cloud && local) { render(); toast('A backup already exists. Use "Restore" to bring it back, or "Back up now" to replace it.'); }
@@ -947,6 +953,7 @@ function vMore(){
   return `<h2>More</h2>
   <div class="card" style="padding:4px 14px">
     ${row('', 'user', 'My preparer', TKX.todo() ? `<b style="color:var(--brand)">${TKX.todo()} new</b>` : 'Send your package, messages and your return', 'data-act="goTab" data-to="preparer"')}
+    ${has('spouse') || state.fam ? row('', 'receipts', 'Share receipts', state.fam ? 'On' : 'Add receipts together with your spouse', 'data-act="goTab" data-to="family"') : ''}
     ${row('backup', 'cloud', 'Backup', cloudUser() ? 'On · ' + backupAgo() : 'Off · records are only on this phone')}
     ${row('export', 'down', 'Save your package', 'One ZIP for ' + Y() + ', to email or keep')}
     ${row('', 'accounts', 'RRSP, TFSA & FHSA', 'Contribution room and limits', 'data-tab="accounts"')}
@@ -958,7 +965,7 @@ function vMore(){
     ${row('years', 'clock', 'Past years', 'Records from earlier years')}
     ${row('data', 'tool', 'Sample data and reset', 'Try TaxKeep, or start over')}
   </div>
-  <p class="disc">TaxKeep · organizes your records, not tax advice.</p>`;
+  <p class="disc">TaxKeep · organizes your records, not tax advice.<br><a href="https://simon49-commits.github.io/studious-happiness/privacy.html" target="_blank" rel="noopener" style="color:var(--brand)">Privacy policy</a></p>`;
 }
 
 /* ---------------- modal ---------------- */
@@ -975,8 +982,8 @@ function whoOptions(){
   if (has('kids')) String(h.kids || '').split(',').map(k => k.trim()).filter(Boolean).forEach(k => o.push(['kid:' + k, k]));
   return o;
 }
-function receiptForm(r){
-  pendingFile = null;
+function receiptForm(r, pre){
+  pendingFile = pre && pre.file || null;
   const pc = personalCats(r && r.category), cats = isSelf() || (r && isBiz(r.category)) ? [['Personal credits', pc], ['Business (T2125)', BUSINESS]] : [['Personal credits', pc]];
   openSheet(`
     <h3>${r ? 'Edit receipt' : 'Add receipt'}</h3>
@@ -989,6 +996,7 @@ function receiptForm(r){
     ${whoOptions().length > 1 ? `<label class="f">Whose expense?</label><select id="fWho">${whoOptions().map(([k, l]) => `<option value="${esc(k)}" ${r && r.who === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : ''}
     ${state.gst.registered ? `<div id="fGstRow"><label class="f">GST/HST on this receipt ($, optional)</label><input type="number" inputmode="decimal" step="0.01" id="fGst" value="${r && r.gst != null ? esc(r.gst) : ''}" placeholder="Leave blank and TaxKeep estimates it"></div>` : ''}
     <label class="f">Note (optional)</label><textarea id="fNote" placeholder="Who it was for, what it covered…">${esc(r ? r.note : '')}</textarea>
+    ${TKX.famForm(r)}
     <div class="toggle"><span>I pay this every month<br><span class="small muted">TaxKeep asks you each month, then adds it</span></span><input type="checkbox" id="fRep" ${TKX.isRep(r) ? 'checked' : ''}></div>
     <div class="row" style="margin-top:14px">${r ? `<button class="btn danger" data-delreceipt="${r.id}">Delete</button>` : ''}<button class="btn sec" style="flex:1" data-act="close">Cancel</button><button class="btn" style="flex:1" id="saveR">Save</button></div>`);
   const fi = $('#fileIn');
@@ -1008,6 +1016,9 @@ function receiptForm(r){
   };
   const gstVis = () => { if ($('#fGstRow')) $('#fGstRow').style.display = isBiz($('#fCat').value) ? '' : 'none'; };
   $('#fCat').addEventListener('change', () => { $('#fCat').dataset.touched = '1'; gstVis(); }); gstVis();
+  TKX.famInit(r);
+  if (pre){ if (pre.vendor) $('#fVendor').value = pre.vendor; if (pre.date) $('#fDate').value = pre.date; if (pre.amount) $('#fAmt').value = pre.amount;
+    if (pendingFile){ $('#drop').classList.add('has'); $('#dropTxt').textContent = '✓ ' + pendingFile.name; if (/^image/.test(pendingFile.type)){ const im = new Image(); im.className = 'preview'; im.alt = 'Receipt'; im.src = pendingFile.dataUrl; $('#prev').append(im); if (window.TaxKeepOCR) autoFill(pendingFile.dataUrl); } } }
   if (!r && window.TaxKeepOCR) TaxKeepOCR.warmUp();
   $('#saveR').onclick = async () => {
     const amt = num($('#fAmt').value), date = $('#fDate').value;
@@ -1015,6 +1026,7 @@ function receiptForm(r){
     const m = r ? {...r} : { id:newId(), hasFile:false, created:Date.now() };
     Object.assign(m, { vendor:$('#fVendor').value.trim(), date, amount:amt, category:$('#fCat').value, note:$('#fNote').value.trim() });
     if ($('#fWho')) m.who = $('#fWho').value;
+    TKX.famRead(m);
     if ($('#fGst')) m.gst = $('#fGst').value === '' ? null : num($('#fGst').value);
     $('#saveR').disabled = true;
     try {
@@ -1022,7 +1034,7 @@ function receiptForm(r){
       await store.putReceipt(m);
       if ($('#fRep') && $('#fRep').checked !== TKX.isRep(m)) TKX.setRepeat(m, $('#fRep').checked);
       receipts = receipts.filter(x => x.id !== m.id).concat(m).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-      closeSheet(); toast('Saved'); render();
+      closeSheet(); toast('Saved'); render(); TKX.famSaved(m); if (pre && pre.done) pre.done();
     } catch(e){ $('#saveR').disabled = false; toast('Could not save: ' + (e && (e.message || e.code) || 'error')); }
   };
 }
@@ -1704,7 +1716,7 @@ document.addEventListener('click', async e => {
     if (d.v === 'no') ks.forEach(k => { if (has(k)) setKind(k, false); });
     persist(); render(); return; }
   if (d.mode){ switchMode(d.mode); return; }
-  if (d.delreceipt){ const id = d.delreceipt; confirmSheet('Delete this receipt?', 'The receipt and its photo will be removed.', 'Delete', async () => { await store.deleteFile(id).catch(() => {}); await store.deleteReceipt(id).catch(() => {}); receipts = receipts.filter(x => x.id !== id); render(); toast('Deleted'); }); return; }
+  if (d.delreceipt){ const id = d.delreceipt; confirmSheet('Delete this receipt?', 'The receipt and its photo will be removed.', 'Delete', async () => { TKX.famGone(id); await store.deleteFile(id).catch(() => {}); await store.deleteReceipt(id).catch(() => {}); receipts = receipts.filter(x => x.id !== id); render(); toast('Deleted'); }); return; }
   if (d.delcontrib){ state.room.contribs = state.room.contribs.filter(x => x.id !== d.delcontrib); persist(); render(); return; }
   if (d.editincome){ const x = state.income.find(i => i.id === d.editincome); if (x) incomeForm(x); return; }
   if (d.delincome){ state.income = state.income.filter(x => x.id !== d.delincome); persist(); render(); return; }
@@ -1800,11 +1812,12 @@ try { const AppP = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Ap
   await loadAll();
   if (!state.onboarded && (receipts.length || state.income.length || Object.keys(state.answers).length)){ state.onboarded = true; persist(); }
   render();
+  TKX.boot();
   if (!state.onboarded) showOnboarding(); else if (state.reminders.on) syncReminders();
   capUse('downloads').then(x => { dl = x; if (tab === 'more') render(); });
   // Cloud backup: restore the saved session, back up after receipt changes.
   ['putReceipt','deleteReceipt'].forEach(k => { const f = store[k]; store[k] = async x => { const r = await f(x); scheduleBackup(); return r; }; });
-  if (window.TaxKeepCloud){ TaxKeepCloud.onChange(() => render()); TaxKeepCloud.init().then(u => { render(); if (u){ scheduleBackup(); TKX.sync(); } }).catch(() => {}); }
+  if (window.TaxKeepCloud){ TaxKeepCloud.onChange(() => render()); TaxKeepCloud.init().then(u => { render(); if (u){ scheduleBackup(); TKX.sync(); TKX.cloudIn(); } }).catch(() => {}); }
   if (cloudOK === null) makeCloudStore().then(c => { cloudOK = !!c; if (tab === 'more') render(); }).catch(() => { cloudOK = false; });
 })();
 </script>

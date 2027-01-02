@@ -44,7 +44,7 @@
   // tweak: { rrsp, fhsa, income, self, medical, donations } added on top of the real records (the what-if planner)
   function estimate(d, secs, tweak){
     const x = inputs(d, secs), t = tweak || {};
-    x.deductions.rrsp += num(t.rrsp); x.deductions.fhsa += num(t.fhsa); x.emp.income += num(t.income); x.selfNet += num(t.self); x.credits.donations += num(t.donations); x.credits.medical += num(t.medical); x.taxPaid += num(t.tax);
+    x.deductions.rrsp += num(t.rrsp); x.deductions.fhsa += num(t.fhsa); x.emp.income += num(t.income); x.selfNet += num(t.self); x.credits.donations += num(t.donations); x.credits.medical += num(t.medical); x.deductions.childcare += num(t.childcare); x.taxPaid += num(t.tax);
     let e = E.estimate(x); const moved = [];
     if (x.credits.medical && spouseClaims(d, 'medical', e.net)){ moved.push(['Medical expenses', x.credits.medical]); x.credits.medical = 0; }
     if (x.deductions.childcare && spouseClaims(d, 'childcare', e.net)){ moved.push(['Child care', x.deductions.childcare]); x.deductions.childcare = 0; }
@@ -129,5 +129,16 @@
     cmp('slips', 'slip', 'slips', nm); cmp('receipts', 'receipt', 'receipts', r => `${r.vendor || 'Receipt'} ${cad(num(r.amount))}`); cmp('income', 'income entry', 'income entries', x => `${x.client || 'Income'} ${cad(num(x.amount))}`);
     return out;
   }
-  window.TaxKeepCore = { num, sum, cad, sections, inputs, estimate, spouseClaims, checks, score, pack, changes, isSelf, slipsOf, recOf, incOf, catLabel, LABELS, slipName:nm };
+  /* ---- this year beside last year, line by line ---- */
+  function lines(d){ const o = {}; sections(d).filter(s => ['income','deductions','credits','tax','t2125'].includes(s.id)).forEach(s => (s.rows || []).forEach(r => { if (r.line === 'Quick') return; const k = s.id === 'tax' ? 'tax' : s.id + r.line + (/^\d+$/.test(r.line) ? '' : r.label); const x = o[k] = o[k] || { line:r.line, label: s.id === 'tax' ? 'Income tax deducted' : r.label, v:0 }; x.v += num(r.amount); })); return o; }
+  function compare(prev, cur){ const A = lines(prev), B = lines(cur), out = []; new Set([...Object.keys(A), ...Object.keys(B)]).forEach(k => { const was = A[k] ? A[k].v : 0, now = B[k] ? B[k].v : 0, d = now - was; if (!was && !now) return; const x = B[k] || A[k]; out.push({ line:x.line, label:x.label, was, now, d, big: !was || !now ? Math.max(was, now) >= 100 : Math.abs(d) >= 200 && Math.abs(d) / Math.abs(was) >= .25 }); }); return out.sort((a, b) => b.big - a.big || Math.abs(b.d) - Math.abs(a.d)); }
+  /* ---- two spouses: who should claim the shared amounts. Child care goes to the lower income (the rule); medical and donations go wherever the couple pays least. ---- */
+  function couple(a, b){
+    const plain = d => ({ ...d, household:{} }), A = plain(a), B = plain(b), sa = sections(A), sb = sections(B), ia = inputs(A, sa), ib = inputs(B, sb), e0 = estimate(A, sa), f0 = estimate(B, sb);
+    const M = [ia.credits.medical, ib.credits.medical], G = [ia.credits.donations, ib.credits.donations], K = [ia.deductions.childcare, ib.deductions.childcare], low = e0.net <= f0.net ? 0 : 1;
+    const go = (m, g) => { const t = [{ medical:0, donations:0, childcare:0 }, { medical:0, donations:0, childcare:0 }], mv = (k, V, to) => { if (to == null) return; t[to][k] += V[1 - to]; t[1 - to][k] -= V[1 - to]; }; mv('medical', M, m); mv('donations', G, g); mv('childcare', K, K[0] + K[1] ? low : null); const e = estimate(A, sa, t[0]), f = estimate(B, sb, t[1]); return { m, g, e, f, sum:e.result + f.result }; };
+    const now = go(null, null); let best = now; [null, 0, 1].forEach(m => [null, 0, 1].forEach(g => { if (m != null && !(M[0] + M[1]) || g != null && !(G[0] + G[1])) return; const r = go(m, g); if (r.sum > best.sum + .5) best = r; }));
+    return { now, best, save:Math.round((best.sum - now.sum) * 100) / 100, low, medical:M[0] + M[1], donations:G[0] + G[1], childcare:K[0] + K[1], childcareMoves:K[1 - low] > 0 };
+  }
+  window.TaxKeepCore = { compare, couple, num, sum, cad, sections, inputs, estimate, spouseClaims, checks, score, pack, changes, isSelf, slipsOf, recOf, incOf, catLabel, LABELS, slipName:nm };
 })();

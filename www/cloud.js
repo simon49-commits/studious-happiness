@@ -26,6 +26,8 @@
     if (/password should be/i.test(m)) return 'Use a password with at least 8 characters.';
     if (/rate limit|too many/i.test(m)) return 'Too many tries. Wait a few minutes and try again.';
     if (/failed to fetch|network|load failed/i.test(m)) return 'No internet connection. Try again when you\'re online.';
+    if (/Invalid TOTP|invalid.*code/i.test(m)) return 'That code isn\'t right. Use the newest one in your authenticator app.';
+    if (/not authorized/i.test(m)) return 'TaxKeep can\'t send email to that address yet. (Email sending still has to be set up.)';
     if (/relation .* does not exist|backups/i.test(m) && /exist|schema/i.test(m)) return 'The cloud isn\'t set up yet (database setup step missing).';
     if (/firms_owner_fkey|violates foreign key/i.test(m)) return 'This account owns a firm in TaxKeep Pro, so it can\'t be deleted here.';
     return m;
@@ -108,7 +110,7 @@
       if (!data || !data.length) break;
       const { error } = await c.storage.from('vault').remove(data.map(o => `${uid}/${o.name}`)); if (error) throw new Error(friendly(error));
     }
-    if (window.TaxKeepShare) for (const g of await TaxKeepShare.list().catch(() => [])) await TaxKeepShare.disconnect(g.id);
+    if (window.TaxKeepShare) { for (const g of await TaxKeepShare.list().catch(() => [])) await TaxKeepShare.disconnect(g.id); await TaxKeepShare.leaveHouse().catch(() => {}); }
     await c.from('backups').delete().eq('user_id', uid);
     const { error } = await c.rpc('delete_my_account'); if (error) throw new Error(friendly(error));
     await signOut(); try { localStorage.removeItem(META); } catch(e){}

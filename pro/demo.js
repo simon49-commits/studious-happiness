@@ -38,7 +38,7 @@
   }
   window.TKDemo = function(){
     seed = 7; const now = Date.now(), ago = (days, h) => new Date(now - days * 864e5 - (h || 0) * 36e5).toISOString();
-    const firm = { id:'f1', name:'Prairie Tax Co. (sample)', code:'PRAIR7', team_code:'TEAM29XK4M', owner:'you', settings:{} };
+    const firm = { id:'f1', name:'Prairie Tax Co. (sample)', code:'PRAIR7', team_code:'TEAM29XK4M', owner:'you', settings:{ pay:{ etransfer:'pay@example.com', link:'', note:'' } } };
     const members = [{ user_id:'you', name:'You', role:'owner', email:'you@example.com' }, { user_id:'ana', name:'Ana Reyes', role:'preparer', email:'ana@example.com' }, { user_id:'dev', name:'Devon Park', role:'preparer', email:'devon@example.com' }];
     const files = [], detail = {};
     C.forEach(([name, type, arg, prov, status, who, fee, paid, days, tw], i) => {
@@ -64,6 +64,13 @@
       if (status === 'filed'){ e.work = { finish:{ id:true, t183:true, efile:'SAMPLE' + (8100 + i) }, filed_at:ago(days) }; act('You', 'marked the return as filed', days); }
       files.push(e);
     });
-    return { firm, members, me:'you', files, detail, picture };
+    // last year's files for a few clients, a couple, bookings and a signed T183
+    const byN = n => files.find(f => f.client_name === n);
+    ['Amina Yusuf','Marcus Bell','Jordan Fontaine','Chloe Martin'].forEach((n, i) => { const f = byN(n), pk = JSON.parse(JSON.stringify(detail[f.id].packages[0].data)); pk.year = Y - 1; pk.slips = pk.slips.filter(s => s.issuer !== 'Superstore' || n === 'Chloe Martin').map(s => { const k = .88 + i * .03, b = {}; Object.keys(s.boxes).forEach(x => { b[x] = /^(24|25)$/.test(x) ? s.boxes[x] : r2(s.boxes[x] * k); }); return { ...s, year:Y - 1, boxes:b }; }); if (n === 'Chloe Martin') pk.slips.push({ id:'lq', year:Y - 1, type:'T5', issuer:'Questrade', hasFile:false, boxes:{ 13:212.4 } }); pk.receipts = pk.receipts.map(x => ({ ...x, date:x.date.replace(String(Y), String(Y - 1)), amount:r2(x.amount * .8) })); pk.income = []; pk.prior = { slips:[] };
+      const o = { ...f, id:f.id + 'p', year:Y - 1, status:'filed', paid:true, fee:f.fee || 75, work:{ finish:{ id:true, t183:true, efile:'SAMPLE' + (7000 + i) } }, last_package:ago(300), last_activity:ago(260), created_at:ago(320) }; files.push(o); detail[o.id] = { packages:[{ version:1, data:pk, sent_at:ago(300) }], requests:[], messages:[], deliveries:[], activity:[] }; });
+    const a = byN('Fatima Noor'), b = byN('Elena Popescu'); detail[b.id].packages = [{ version:1, data:{ ...build.simple('Elena Popescu', 'MB', 33500), receipts:med(4) }, sent_at:ago(3) }]; byN('Elena Popescu').client_name = 'Yusuf Noor'; b.client_email = 'yusuf.noor@example.com'; b.client_id = 'u17'; b.invite = null; b.status = 'ready'; b.last_package = ago(3); detail[b.id].packages[0].data.profile.name = 'Yusuf Noor'; a.spouse_of = b.id; b.spouse_of = a.id;
+    const tl = byN('Tomas Lindgren'); tl.billed_at = ago(3); tl.pay_claimed_at = ago(1); tl.work = { finish:{ id:true, rev:true } }; detail[tl.id].deliveries.push({ id:'t1', kind:'t183', name:'T183 Tomas Lindgren.pdf', path:'demo', created_at:ago(3), signed_at:ago(2), signed_name:'Tomas Lindgren', signed_path:'demo' });
+    const slots = [], cl = ['Priya Raman','Grace Okafor','Owen Clarke']; for (let k = 1, n = 0; n < 4; k++){ const q = new Date(); q.setDate(q.getDate() + k); if (q.getDay() % 6 === 0) continue; [17, 18, 19].forEach((h, j) => { const t = new Date(q); t.setHours(h, 0, 0, 0); slots.push({ id:'s' + k + j, firm_id:'f1', starts_at:t.toISOString(), mins:30, place:j === 2 ? 'Phone call' : 'Office', member: n % 2 ? 'ana' : 'you', engagement_id:n < 3 && j === n ? byN(cl[n]).id : null }); }); n++; }
+    return { firm, members, me:'you', files, detail, slots, picture };
   };
 })();
